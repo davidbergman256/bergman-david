@@ -34,15 +34,15 @@ the picture hasn't earned; anything beyond the browser compositing two images.
 
 **Offline render (run once, on David's Mac, after any scene change).**
 A page under `tools/render-desk/` builds the existing scene from `desk.js`
-with the existing bundle (synchronous `setScene`), at a fixed square size
-(1600 px, my call), with the current settings and fog. It accumulates samples
+with the existing bundle (synchronous `setScene`), at a fixed 3:2 size
+(1920 × 1280, my call: the live page fits the desk's width to a 3:2 frame on every screen, so a 3:2 frame shown whole reproduces its framing on phones and desktops alike), with the current settings and fog. It accumulates samples
 and saves the frame at each checkpoint n = 1, 2, 4, … 4096 (13 frames) as WebP
 (`canvas.toBlob`, so no image tools to install), posted to a small local save
 script that writes `assets/desk/0001.webp` … `4096.webp`. Budget: about 3 MB for
 all frames. To meet it the builder may lower the quality of the noisiest frames.
 
 **Homepage playback.** Two stacked `<img>` elements in the scene, contained on
-the black page (the render's edges are dark, so no cropping problem), and
+the black page (shown whole, never cropped), and
 `home.js` crossfades between them. It plays as if rendered live at a steady
 ~30 samples/second: 1,000 samples (the line) at ~33 s, the last frame at ~2.3
 min, where it stops at 99.84%.
