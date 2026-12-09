@@ -266,15 +266,15 @@ function lamp(scene) {
   shade.quaternion.setFromUnitVectors(V(0, -1, 0), dir);
   scene.add(shade);
   const profile = [new T.Vector2(0.028, 0.03), new T.Vector2(0.034, 0.0), new T.Vector2(0.06, -0.06), new T.Vector2(0.085, -0.12)];
-  mesh(new T.LatheGeometry(profile, 48), physical(0x203a31, 0.38, { metalness: 0.4, side: T.FrontSide }), shade);
+  mesh(new T.LatheGeometry(profile, 48), physical(0xd9d2c2, 0.45, { side: T.FrontSide }), shade);
   const inner = new T.LatheGeometry(profile.map((p) => new T.Vector2(p.x - 0.002, p.y)).reverse(), 48);
   mesh(inner, physical(0xe9e5dc, 0.7, { side: T.FrontSide }), shade);
-  mesh(new T.CylinderGeometry(0.028, 0.028, 0.004, 32), physical(0x203a31, 0.38, { metalness: 0.4 }), shade, V(0, 0.03, 0));
+  mesh(new T.CylinderGeometry(0.028, 0.028, 0.004, 32), physical(0xd9d2c2, 0.45), shade, V(0, 0.03, 0));
   // bulb
-  const bulb = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffc58a, emissiveIntensity: 30 });
+  const bulb = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffc58a, emissiveIntensity: 5 });
   mesh(new T.SphereGeometry(0.022, 24, 16), bulb, shade, V(0, -0.04, 0));
 
-  const light = new T.SpotLight(0xffb77a, 16, 0, 0.9, 0.55, 2);
+  const light = new T.SpotLight(0xffb77a, 26, 0, 0.9, 0.55, 2);
   light.position.copy(head).addScaledVector(dir, 0.04);
   light.target.position.copy(LAMP.aim);
   light.radius = 0.025;
