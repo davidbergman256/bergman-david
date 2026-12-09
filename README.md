@@ -1,14 +1,22 @@
 # bergmandavid.com
 
-Static personal site for David Bergman, deployed with GitHub Pages from the root of `main`.
+Static personal site for David Bergman, deployed with GitHub Pages from the root of `main`. Plain HTML, CSS, and ES modules; GitHub Pages runs Jekyll on each push, but only to turn blog posts into pages: files without front matter are copied as they are.
 
-Everything is drawn with characters. Plain HTML, CSS, and ES modules. GitHub Pages runs Jekyll on each push, but only to turn blog posts into pages: files without front matter are copied as they are.
+- `/` is a desk in the dark, path traced live in the browser (`assets/js/home.js`, scene in `assets/js/desk.js`). The counter in the corner is the render's own convergence: Monte Carlo noise falls as 1/√n in the samples per pixel n, so it shows 1 − 0.1/√n, which is 90% at one sample, 99% at a hundred, 99.9% at ten thousand. It never reaches 100. Dragging turns the desk and throws the samples away.
+- `/projects/` (made), `/photos/` (noticed), `/blog/` (wrote).
 
-- `/` is the pond: koi drawn in ASCII over a small wave simulation. Click (or press Enter) to feed them, hover one to see its variety, let the cursor rest and they come over, or type to write on the water. `assets/js/pond.js`.
-- `/projects/` draws each project as a plate in a drawing set. `assets/js/plates.js`.
-- `/photos/` shows photos as ASCII that develop into the real image on hover or tap. `assets/js/photos.js`.
-- `/blog/` lists the posts in `_posts/`, with a stone at the waterline below them (`assets/js/stone.js`). With no posts, the stone fills the page.
-- `assets/js/common.js` holds the theme toggle, the typed couplets, and `AsciiCanvas`, the glyph-atlas renderer the canvases share.
+Everything is set in Mozilla Text (`assets/fonts/mozilla-text.woff2`, OFL, original in `Mozilla_Text/`).
+
+## The 3D libraries
+
+`assets/vendor/three-pt.js` is one minified bundle of three.js 0.187, three-mesh-bvh 0.9, and three-gpu-pathtracer 0.0.28, the last release with the WebGL path tracer (later releases are WebGPU only). `assets/vendor/three-pt.entry.js` lists what it exports. To rebuild it:
+
+```bash
+npm i three@0.187.0 three-gpu-pathtracer@0.0.28 three-mesh-bvh@0.9 esbuild --legacy-peer-deps
+npx esbuild assets/vendor/three-pt.entry.js --bundle --format=esm --minify --target=es2022 --legal-comments=eof --outfile=assets/vendor/three-pt.js
+```
+
+Browsers without WebGL2 get `assets/desk.jpg`, one frame rendered in advance at 256 samples, with the counter fixed at what that frame reached. Re-render it after changing the scene.
 
 ## Writing a post
 
@@ -20,6 +28,6 @@ To preview the blog locally you need Jekyll (`gem install github-pages`, then `j
 
 To add a photo, put it in `assets/photos/` and copy one of the `<figure>` blocks in `photos/index.html`, changing its path, size, alt text, and caption. The resume is `assets/David_Bergman_Resume.pdf`.
 
-CSS and JS are cache-busted with a `?v=N` query, in the HTML files and in each page script's `common.js` import. When you change them, bump every `?v=N` to the same new number.
+CSS and JS are cache-busted with a `?v=N` query in the HTML files. When you change them, bump every `?v=N` to the same new number.
 
-Run locally with `python3 -m http.server 8000` and open http://localhost:8000. Add `?debug` to a page's URL to expose its scene on `window` for poking at from the console.
+Run locally with `python3 -m http.server 8000` and open http://localhost:8000.

@@ -3,120 +3,50 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Projects · David Bergman</title>
-    <meta name="description" content="Things David Bergman has made: apps for the Mac, the desktop, and the web." />
+    <title>Made · David Bergman</title>
+    <meta name="description" content="Things David Bergman has made." />
     <link rel="canonical" href="https://bergmandavid.com/projects/" />
-    <meta property="og:title" content="Projects, David Bergman" />
-    <meta property="og:description" content="Apps for the Mac, the desktop, and the web." />
+    <meta property="og:title" content="Made, David Bergman" />
+    <meta property="og:description" content="Things David Bergman has made." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bergmandavid.com/projects/" />
     <meta property="og:image" content="https://bergmandavid.com/assets/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#e6e9e3" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f1715" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" href="/assets/koi.svg" type="image/svg+xml" />
-    <script>
-      (() => {
-        let t;
-        try { t = localStorage.getItem("theme"); } catch {}
-        if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-        document.documentElement.dataset.theme = t;
-      })();
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:ital,wght@0,300..700;1,300..700&display=swap" />
-    <link rel="stylesheet" href="/assets/css/site.css?v=22" />
-    <script type="module" src="/assets/js/plates.js?v=22"></script>
+    <meta name="theme-color" content="#050506" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/assets/fonts/mozilla-text.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/css/site.css?v=30" />
   </head>
   <body>
-    <nav class="nav" aria-label="Main">
-      <a href="/">pond</a>
-      <a href="/projects/" aria-current="page">projects</a>
-      <a href="/photos/">photos</a>
-      <a href="/blog/">blog</a>
-      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">
-        <svg class="sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.9" /><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1" /></svg>
-        <svg class="moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M13.6 10.1A5.9 5.9 0 0 1 5.9 2.4a5.9 5.9 0 1 0 7.7 7.7Z" /></svg>
-      </button>
-    </nav>
+    <header class="bar">
+      <a class="name" href="/">David Bergman</a>
+      <nav class="nav" aria-label="Main">
+        <a href="/projects/" aria-current="page">made</a>
+        <a href="/photos/">noticed</a>
+        <a href="/blog/">wrote</a>
+      </nav>
+    </header>
 
     <main class="page">
-      <header class="page-head">
-        <h1 class="couplet" data-couplet aria-label="things i've made."><span data-couplet-text>things i've made.</span><span class="caret" aria-hidden="true"></span></h1>
-        <p class="page-sub">
-          <span>Apps for the Mac, the desktop, and the web.</span>
-          <a href="https://github.com/davidbergman256">github</a>
-        </p>
-      </header>
-
-      <article class="plate" data-plate="glance">
-        <div class="drawing" style="--cols: 64">
-          <pre role="img" aria-label="A Mac desktop: a pill of status dots floats above the Claude and Codex windows, opens into a list of sessions, and a spoken reply is sent to one of them."></pre>
-          <pre aria-hidden="true"></pre>
-        </div>
-        <div class="title-block">
-          <h2>agent-glance</h2>
-          <span>mac app</span>
-          <span>2026</span>
-        </div>
-        <div class="plate-notes">
-          <p>A Liquid Glass pill that floats above your windows with a dot for every Claude Code and Codex session: working, waiting on you, or done. Hover for the list, click a row to jump to that session, or dictate a reply straight into it.</p>
-          <p class="plate-links"><a href="https://github.com/davidbergman256/agent-glance">source</a></p>
-        </div>
-      </article>
-
-      <article class="plate" data-plate="book">
-        <div class="drawing" style="--cols: 64">
-          <pre role="img" aria-label="An open book: an English page on the left, the Czech translation appearing on the right, and a waveform of it being read aloud."></pre>
-          <pre aria-hidden="true"></pre>
-        </div>
-        <div class="title-block">
-          <h2>booktr</h2>
-          <span>desktop app</span>
-          <span>2026</span>
-        </div>
-        <div class="plate-notes">
-          <p>Translates whole PDF books into Czech, keeping footnotes and images in place, then narrates them as audiobooks.</p>
-          <p class="plate-links"><a href="https://github.com/davidbergman256/booktr">source</a></p>
-        </div>
-      </article>
-
-      <article class="plate" data-plate="socio">
-        <div class="drawing" style="--cols: 64">
-          <pre role="img" aria-label="Three panels: a chat, a sheet of college deadlines being checked off, and a hub of resources."></pre>
-          <pre aria-hidden="true"></pre>
-        </div>
-        <div class="title-block">
-          <h2>sociolaunch</h2>
-          <span>web app</span>
-          <span>live</span>
-        </div>
-        <div class="plate-notes">
-          <p>College planning help for students without a counselor to lean on: a guided chat, a living sheet of schools and deadlines, and a hub for everything else.</p>
-          <p class="plate-links"><a href="https://sociolaunch.com/">visit</a></p>
-        </div>
-      </article>
-
-      <article class="plate" data-plate="meet">
-        <div class="drawing" style="--cols: 64">
-          <pre role="img" aria-label="A street grid. Four people walk from different edges of the map to the same corner and meet."></pre>
-          <pre aria-hidden="true"></pre>
-        </div>
-        <div class="title-block">
-          <h2>globalink</h2>
-          <span>web app</span>
-          <span>2025</span>
-        </div>
-        <div class="plate-notes">
-          <p>A meetup platform that puts strangers into small, planned events. Built during Leangap; I later designed the visual identity for Moid, which followed it.</p>
-          <p class="plate-links">
-            <a href="https://globalink1.vercel.app/">visit</a> /
-            <a href="https://github.com/davidbergman256/globalink">source</a>
-          </p>
-        </div>
-      </article>
-
+      <h1>made</h1>
+      <ul class="list">
+        <li>
+          <a class="row" href="https://github.com/davidbergman256/agent-glance"><span class="title">agent-glance</span><span>2026</span></a>
+          <p>A dot for every Claude Code and Codex session, floating above your windows.</p>
+        </li>
+        <li>
+          <a class="row" href="https://github.com/davidbergman256/booktr"><span class="title">booktr</span><span>2026</span></a>
+          <p>Whole books into Czech, then read aloud.</p>
+        </li>
+        <li>
+          <a class="row" href="https://sociolaunch.com/"><span class="title">sociolaunch</span><span>live</span></a>
+          <p>College planning for students without a counselor.</p>
+        </li>
+        <li>
+          <a class="row" href="https://globalink1.vercel.app/"><span class="title">globalink</span><span>2025</span></a>
+          <p>Strangers, put into small planned events.</p>
+        </li>
+      </ul>
     </main>
   </body>
 </html>
