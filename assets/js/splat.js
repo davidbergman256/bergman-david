@@ -66,7 +66,7 @@ void main() {
   float phase = B.w;
   if (kind == ${KIND.mote}) {
     alpha *= uMotes * (0.55 + 0.45 * sin(uTime * 0.9 + phase * 7.0));
-    pos += vec3(sin(uTime * 0.21 + phase * 6.3), fract(uTime * 0.035 + phase) * 1.6 - 0.8, cos(uTime * 0.17 + phase * 4.1)) * vec3(0.18, 1.0, 0.18);
+    pos += vec3(sin(uTime * 0.21 + phase * 6.3), sin(uTime * 0.13 + phase * 9.1), cos(uTime * 0.17 + phase * 4.1)) * vec3(0.12, 0.1, 0.12);
   } else if (kind == ${KIND.leaf}) {
     pos += vec3(sin(uTime * 0.7 + phase * 6.28 + pos.y * 2.0), 0.0, cos(uTime * 0.55 + phase * 6.28)) * 0.012;
   }
