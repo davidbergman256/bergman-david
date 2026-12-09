@@ -149,7 +149,7 @@ const TOP = 0.775;
 
 function desk(scene) {
   const walnut = physical(0xffffff, 0.42, { map: woodTexture("#6a4129", "#2a160b", 3), clearcoat: 0.35, clearcoatRoughness: 0.35 });
-  const steel = physical(0x16171a, 0.55);
+  const steel = physical(0x2a2c30, 0.5, { metalness: 0.5 });
   mesh(new RoundedBoxGeometry(1.6, 0.035, 0.75, 3, 0.008), walnut, scene, V(0, TOP - 0.0175, 0));
   for (const x of [-0.74, 0.74]) {
     for (const z of [-0.31, 0.31]) mesh(new T.BoxGeometry(0.035, TOP - 0.035, 0.035), steel, scene, V(x, (TOP - 0.035) / 2, z));
@@ -369,8 +369,8 @@ function violin(scene) {
   mesh(new T.BoxGeometry(0.045, 0.02, 0.012), ebony, g, V(-0.05, 0.012, 0.158));
   mesh(new T.BoxGeometry(0.69, 0.001, 0.009), physical(0xeee8da, 0.8), g, V(0.285, 0.014, 0.146), [0, Math.atan2(0.04, 0.74), 0]);
 
-  g.position.set(-0.62, 0, 1.02);
-  g.rotation.y = 0.35;
+  g.position.set(-0.52, 0, 1.16);
+  g.rotation.y = 0.3;
   scene.add(g);
 }
 
@@ -387,10 +387,10 @@ function pokerCase(scene) {
   mesh(new T.BoxGeometry(t, H, D), alu, g, V(W / 2, H / 2, 0));
   mesh(new T.BoxGeometry(t, H, D), alu, g, V(-W / 2, H / 2, 0));
   mesh(new T.BoxGeometry(W - 2 * t, 0.002, D - 2 * t), foam, g, V(0, t + 0.001, 0));
-  // lid, open past vertical
+  // lid, fallen open
   const lid = new T.Group();
   lid.position.set(0, H, -D / 2);
-  lid.rotation.x = -1.75;
+  lid.rotation.x = -2.4;
   g.add(lid);
   mesh(new T.BoxGeometry(W, t, D), alu, lid, V(0, 0.018, D / 2));
   mesh(new T.BoxGeometry(W, 0.02, t), alu, lid, V(0, 0.008, D));
@@ -427,8 +427,8 @@ function pokerCase(scene) {
     }
     mesh(mergeGeometries(geos), physical(0xffffff, 0.45, { map: chipTexture(c, s) }), g);
   }
-  g.position.set(0.62, 0, 1.0);
-  g.rotation.y = -0.35;
+  g.position.set(0.42, 0, 1.38);
+  g.rotation.y = -0.45;
   scene.add(g);
 }
 
@@ -474,8 +474,8 @@ export function fitCamera(cam, aspect) {
 
 export function makeCamera(aspect) {
   const cam = new T.PerspectiveCamera(22, aspect, 0.1, 100);
-  const target = V(0.02, 0.36, 0.52);
-  const az = 0.95, el = 0.46, dist = 6.0;
+  const target = V(0.0, 0.36, 0.68);
+  const az = 0.95, el = 0.42, dist = 6.2;
   cam.position.set(target.x + Math.sin(az) * Math.cos(el) * dist, target.y + Math.sin(el) * dist, target.z + Math.cos(az) * Math.cos(el) * dist);
   cam.lookAt(target);
   cam.userData.target = target;
