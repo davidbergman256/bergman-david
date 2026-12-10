@@ -44,6 +44,48 @@ light.shadow.mapSize.set(2048, 2048);
 light.shadow.bias = -0.0004;
 light.shadow.camera.near = 0.05;
 
+// The screens. Path traced, their emissive surfaces light the desk by
+// themselves; rasterized they don't, so each gets a RectAreaLight of its size
+// and facing, as bright as the screen is on average: emissiveIntensity times
+// the mean of its emissive map (mostly dark: code on a dark background), with
+// a cool tint. Only here: added to the scene itself, the path tracer would
+// count the screens' light twice.
+T.RectAreaLightUniformsLib.init();
+scene.updateMatrixWorld(true);
+const screens = [];
+scene.traverse((o) => o.isMesh && o.userData.screen && screens.push(o));
+const glow = new T.Group(); // G toggles it, to see what the screens add
+glow.visible = !params.has("noglow");
+scene.add(glow);
+for (const s of screens) {
+  const { width, height } = s.geometry.parameters;
+  const scale = s.getWorldScale(new T.Vector3());
+  const pos = s.getWorldPosition(new T.Vector3());
+  const normal = new T.Vector3(0, 0, 1).applyQuaternion(s.getWorldQuaternion(new T.Quaternion()));
+  const m = s.material;
+  const mean = meanLuminance(m.emissiveMap);
+  const rect = new T.RectAreaLight(0xc8d6ff, m.emissiveIntensity * mean, width * scale.x, height * scale.y);
+  rect.position.copy(pos).addScaledVector(normal, 0.002);
+  rect.lookAt(pos.clone().addScaledVector(normal, 1)); // a RectAreaLight shines along its -z
+  glow.add(rect);
+  log(`screen light ${s.userData.screen}: ${rect.intensity.toFixed(3)} (emissiveIntensity ${m.emissiveIntensity} × mean ${mean.toFixed(3)})`);
+}
+
+// The mean linear luminance of an emissive map (1 without one).
+function meanLuminance(map) {
+  if (!map?.image) return 1;
+  const c = document.createElement("canvas");
+  c.width = 96;
+  c.height = 64;
+  const g = c.getContext("2d");
+  g.drawImage(map.image, 0, 0, c.width, c.height);
+  const px = g.getImageData(0, 0, c.width, c.height).data;
+  const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  let sum = 0;
+  for (let i = 0; i < px.length; i += 4) sum += 0.2126 * lin(px[i]) + 0.7152 * lin(px[i + 1]) + 0.0722 * lin(px[i + 2]);
+  return sum / (px.length / 4);
+}
+
 // A dim light from everywhere, so what the lamp misses can still be seen.
 const work = new T.HemisphereLight(0xdfe6ff, 0x302a24, 0.9);
 scene.add(work);
@@ -154,6 +196,9 @@ addEventListener("keydown", async (e) => {
   } else if (k === "l") {
     work.visible = !work.visible;
     flash(work.visible ? "work light" : "lamp only");
+  } else if (k === "g") {
+    glow.visible = !glow.visible;
+    flash(glow.visible ? "screen light on" : "screen light off");
   } else if (k === "s") {
     await share("shared by David");
     flash("sent to Claude");
@@ -178,7 +223,7 @@ if (SNAP) {
   document.getElementById("help").remove();
   renderer.render(scene, camera);
   requestAnimationFrame(() => (document.title = "ready"));
-  throw "snapshot mode: done"; // stop here: no sharing, no reloading
+  await new Promise(() => {}); // stop here: no sharing, no reloading
 }
 
 // After every scene change, send the current view, so Claude sees the result.
