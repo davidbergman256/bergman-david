@@ -1,4 +1,5 @@
-// Serves the repo for the render page and saves the frames it sends.
+// Serves the repo for the render page and saves the frames (and the depth
+// map, tools/render-desk/depth.html) it sends.
 //   node tools/render-desk/serve.mjs
 //   open http://127.0.0.1:4100/tools/render-desk/           the full render
 //   open http://127.0.0.1:4100/tools/render-desk/?preview   quick path-traced previews
@@ -71,7 +72,7 @@ createServer(async (req, res) => {
     }
     if (req.method === "PUT") {
       const name = url.pathname.replace(/^\/save\//, "");
-      if (!/^\d{4}\.webp$/.test(name)) throw Object.assign(new Error("bad name"), { code: 400 });
+      if (!/^(\d{4}|depth)\.webp$/.test(name)) throw Object.assign(new Error("bad name"), { code: 400 });
       const chunks = [];
       for await (const c of req) chunks.push(c);
       const body = Buffer.concat(chunks);

@@ -107,9 +107,24 @@ a:hover {
   background: #000; /* the render's own black */
 }
 
+/* With WebGL the frames are drawn through the parallax canvas (parallax.js)
+   and the images only feed it; without, the images are the picture. */
+.scene canvas {
+  display: none;
+}
+
+.scene.has-parallax canvas {
+  display: block;
+}
+
+.scene.has-parallax img {
+  visibility: hidden;
+}
+
 /* The frames are 3:2 and shown whole, centered. Their edges fade into the
    black so nothing marks where the picture ends on a tall or wide screen. */
-.scene img {
+.scene img,
+.scene canvas {
   position: absolute;
   top: 50%;
   left: 50%;

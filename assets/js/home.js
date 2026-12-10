@@ -1,11 +1,29 @@
 // The homepage: the desk, path traced once in advance (tools/render-desk/)
-// and played back as if rendering live. No WebGL here: two images and a
-// crossfade. The counter is the convergence of the picture on screen; see
-// playback.js for how a crossfade's sample count is worked out.
+// and played back as if rendering live: two images and a crossfade. Where
+// WebGL is available they're drawn through a depth parallax that follows
+// the cursor (parallax.js); a single textured quad, nothing path traced.
+// The counter is the convergence of the picture on screen; see playback.js
+// for how a crossfade's sample count is worked out.
 
 import { CHECKPOINTS, frameUrl, frameAt, advance, format } from "./playback.js?v=32";
+import { createParallax } from "./parallax.js?v=32";
 
 const [first, second] = document.querySelectorAll("[data-frame]");
+
+// What's on screen: frame `under` fully, `over` on top at `weight`. The
+// parallax canvas, once ready, draws the same.
+const state = { under: first, over: second, weight: 0 };
+let parallax = null;
+createParallax(document.querySelector("[data-parallax]"), [first, second]).then((p) => {
+  if (!p) return;
+  parallax = p;
+  document.querySelector("[data-scene]").classList.add("has-parallax");
+  parallax.show(state.under, state.over, state.weight);
+});
+function shown(under, over, weight) {
+  Object.assign(state, { under, over, weight });
+  parallax?.show(under, over, weight);
+}
 const counter = document.querySelector("[data-nines]");
 
 // On a touch screen there's no hover: a tap on the counter shows its aside.
@@ -34,6 +52,7 @@ function place(img, n) {
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
   place(first, LAST);
   show(LAST);
+  shown(first, second, 0);
 } else {
   play();
 }
@@ -76,6 +95,7 @@ function play() {
     }
     if (hi === null) {
       over.style.opacity = 0;
+      shown(under, over, 0);
       return;
     }
     if (+over.dataset.n !== hi) {
@@ -83,6 +103,7 @@ function play() {
       place(over, hi);
     }
     over.style.opacity = w;
+    shown(under, over, w);
   }
 
   let samples = 0;

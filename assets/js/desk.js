@@ -174,7 +174,7 @@ export async function buildDesk() {
 
   // floor: nearly black and matte, so the lamp's spill fades instead of
   // drawing a bright pool
-  mesh(new T.PlaneGeometry(40, 40), physical(0x050506, 0.95), scene, V(0, 0, 0), [-Math.PI / 2, 0, 0]);
+  mesh(new T.PlaneGeometry(40, 40), physical(0x050506, 0.95), scene, V(0, 0, 0), [-Math.PI / 2, 0, 0]).userData.floor = true;
   // a little haze, so the cone of light shows
   const fog = new T.FogVolumeMaterial({ color: 0xffffff });
   fog.density = 0.004;
