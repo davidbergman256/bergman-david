@@ -1,28 +1,15 @@
-// The homepage: the desk, path traced live. The counter is the render's own
-// convergence. Monte Carlo noise falls as 1/√n in the number of samples n,
-// so the picture is 1 - 0.1/√n resolved: 90% at one sample, 99% at a
-// hundred, 99.9% at ten thousand. Every further nine costs a hundred times
-// the samples of the last, and the counter never reaches 100.
+// The homepage: the desk, path traced once in advance (tools/render-desk/)
+// and played back as if rendering live. No WebGL here: two images and a
+// crossfade. The counter is the convergence of the picture on screen; see
+// playback.js for how a crossfade's sample count is worked out.
 
-import * as T from "../vendor/three-pt.js";
-import { buildDesk, makeCamera, fitCamera } from "./desk.js";
+import { CHECKPOINTS, frameUrl, frameAt, advance, format } from "./playback.js?v=31";
 
-const canvasHost = document.querySelector("[data-scene]");
+const [first, second] = document.querySelectorAll("[data-frame]");
 const counter = document.querySelector("[data-nines]");
 const line = document.querySelector("[data-line]");
 const LINE_AT = 1000; // samples per pixel before the line appears
-
-function fidelity(n) {
-  return 100 * (1 - 0.1 / Math.sqrt(Math.max(n, 1)));
-}
-
-// Truncated, never rounded up: the display must never say 100.
-function format(n) {
-  const f = fidelity(n);
-  const decimals = Math.min(8, 1 + Math.floor(Math.log10(Math.max(n, 1)) / 2));
-  const k = 10 ** decimals;
-  return (Math.floor(f * k) / k).toFixed(decimals);
-}
+const LAST = CHECKPOINTS.at(-1);
 
 let shownLine = false;
 function show(n) {
@@ -33,76 +20,76 @@ function show(n) {
   }
 }
 
-async function start() {
-  const renderer = new T.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-  // Every pixel costs a path per sample, so phones render at 1x.
-  const coarse = matchMedia("(pointer: coarse)").matches;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, coarse ? 1 : 1.5));
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.toneMapping = T.AgXToneMapping;
-  renderer.toneMappingExposure = 1.0;
-  canvasHost.appendChild(renderer.domElement);
+function place(img, n) {
+  if (+img.dataset.n === n) return;
+  img.dataset.n = n;
+  img.src = frameUrl(n);
+}
 
-  const { scene } = buildDesk();
-  const camera = makeCamera(innerWidth / innerHeight);
-  const pt = new T.WebGLPathTracer(renderer);
-  pt.renderDelay = 0;
-  pt.minSamples = 0;
-  pt.fadeDuration = 0;
-  pt.bounces = 6;
-  pt.multipleImportanceSampling = true;
-  pt.tiles.set(2, 2);
-  await pt.setSceneAsync(scene, camera);
-  document.documentElement.classList.add("is-live");
+// Without motion: the last frame and its count, at once.
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  place(first, LAST);
+  show(LAST);
+} else {
+  play();
+}
 
-  // Drag to turn the desk a little. Moving the camera throws the samples
-  // away, so the counter falls back to 90% and has to climb again.
-  const target = camera.userData.target;
-  const base = new T.Spherical().setFromVector3(camera.position.clone().sub(target));
-  let yaw = 0;
-  let drag = null;
-  canvasHost.addEventListener("pointerdown", (e) => {
-    drag = { x: e.clientX, yaw };
-    canvasHost.setPointerCapture(e.pointerId);
-  });
-  canvasHost.addEventListener("pointerup", () => (drag = null));
-  canvasHost.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    yaw = Math.max(-0.5, Math.min(0.5, drag.yaw - (e.clientX - drag.x) * 0.004));
-    const s = base.clone();
-    s.theta += yaw;
-    camera.position.setFromSpherical(s).add(target);
-    camera.lookAt(target);
-    pt.updateCamera();
-  });
-
-  addEventListener("resize", () => {
-    renderer.setSize(innerWidth, innerHeight);
-    fitCamera(camera, innerWidth / innerHeight);
-    pt.updateCamera();
-  });
-
-  const loop = () => {
-    if (!document.hidden) {
-      pt.renderSample();
-      show(pt.samples);
+function play() {
+  // Fetch the frames in order. The clock never runs past the last one ready,
+  // so the counter can't get ahead of the picture on a slow connection.
+  let loadedUpTo = 0;
+  (async () => {
+    for (const n of CHECKPOINTS) {
+      const img = new Image();
+      img.src = frameUrl(n);
+      try {
+        await img.decode();
+      } catch {
+        return; // hold at the last good frame
+      }
+      loadedUpTo = n;
     }
-    requestAnimationFrame(loop);
+  })();
+
+  // `under` shows frame lo at full strength; `over` shows frame hi on top at
+  // weight w. At each checkpoint they trade places, so no visible image ever
+  // changes its source.
+  let under = first, over = second;
+  under.style.zIndex = 0;
+  over.style.zIndex = 1;
+  over.style.opacity = 0;
+
+  function paint({ lo, hi, w }) {
+    if (+under.dataset.n !== lo) {
+      if (+over.dataset.n === lo) {
+        [under, over] = [over, under];
+        under.style.zIndex = 0;
+        over.style.zIndex = 1;
+        over.style.opacity = 0;
+      }
+      place(under, lo);
+      under.style.opacity = 1;
+    }
+    if (hi === null) {
+      over.style.opacity = 0;
+      return;
+    }
+    if (+over.dataset.n !== hi) {
+      over.style.opacity = 0;
+      place(over, hi);
+    }
+    over.style.opacity = w;
+  }
+
+  let samples = 0;
+  let last = performance.now();
+  const loop = (now) => {
+    samples = advance(samples, now - last, loadedUpTo);
+    last = now;
+    const f = frameAt(samples);
+    paint(f);
+    show(f.shown);
+    if (f.hi !== null) requestAnimationFrame(loop);
   };
-  loop();
+  requestAnimationFrame(loop);
 }
-
-// Without WebGL2: one frame rendered in advance, and its true count.
-function fallback() {
-  const still = document.querySelector("[data-still]");
-  still.src = still.dataset.src;
-  still.classList.add("is-shown");
-  document.documentElement.classList.add("is-still");
-  show(+still.dataset.samples);
-}
-
-show(1);
-start().catch((err) => {
-  console.warn("path tracer unavailable:", err);
-  fallback();
-});

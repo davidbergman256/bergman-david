@@ -1,6 +1,6 @@
-// The desk, floating in the dark: monitor, laptop, speakers, keyboard, a
-// lamp, a violin on the floor, a poker case beside it. Meters, y up. The
-// desk's front edge (where you'd sit) faces +z.
+// The desk, small in the dark: monitor, laptop, speakers, keyboard, a lamp,
+// a violin, chips and two cards, all on the desk. Meters, y up. Built
+// with the desk's front edge (where you'd sit) facing +z, then turned (TURN).
 
 import * as T from "../vendor/three-pt.js";
 
@@ -69,77 +69,159 @@ function woodTexture(base, dark, seed, lines = 140) {
   });
 }
 
+const MONO = '500 22px "SF Mono", Menlo, ui-monospace, monospace';
+
+// Lines of code as [indent, [text, color], …]. Muted colors: the screen
+// should read as a screen in a dark room, not glare.
+const C = { k: "#c792ea", f: "#82aaff", n: "#f78c6c", t: "#c3cbd8", c: "#4f5a6e", s: "#c3e88d" };
+const CODE = [
+  [0, ["// the picture is 1 − 0.1/√n resolved", C.c]],
+  [0, ["export function ", C.k], ["fidelity", C.f], ["(n) {", C.t]],
+  [1, ["return ", C.k], ["100", C.n], [" * (", C.t], ["1", C.n], [" - ", C.t], ["0.1", C.n], [" / Math.", C.t], ["sqrt", C.f], ["(n));", C.t]],
+  [0, ["}", C.t]],
+  [0],
+  [0, ["// truncated, never rounded up", C.c]],
+  [0, ["export function ", C.k], ["format", C.f], ["(n) {", C.t]],
+  [1, ["const ", C.k], ["f = ", C.t], ["fidelity", C.f], ["(n);", C.t]],
+  [1, ["const ", C.k], ["d = Math.", C.t], ["min", C.f], ["(", C.t], ["8", C.n], [", ", C.t], ["1", C.n], [" + Math.", C.t], ["floor", C.f], ["(Math.", C.t], ["log10", C.f], ["(n) / ", C.t], ["2", C.n], ["));", C.t]],
+  [1, ["const ", C.k], ["k = ", C.t], ["10", C.n], [" ** d;", C.t]],
+  [1, ["return ", C.k], ["(Math.", C.t], ["floor", C.f], ["(f * k) / k).", C.t], ["toFixed", C.f], ["(d);", C.t]],
+  [0, ["}", C.t]],
+  [0],
+  [0, ["// there is no last nine", C.c]],
+  [0, ["const ", C.k], ["line = ", C.t], ["\"there is no last nine.\"", C.s], [";", C.t]],
+];
+
 function editorTexture() {
-  return canvasTexture(1280, 720, (g, w, h) => {
-    const r = rng(11);
-    g.fillStyle = "#0d1016";
+  return canvasTexture(1920, 1080, (g, w, h) => {
+    g.fillStyle = "#0b0d12";
     g.fillRect(0, 0, w, h);
-    g.fillStyle = "#11151d";
-    g.fillRect(0, 0, 210, h);
-    g.fillStyle = "#161b25";
-    g.fillRect(0, 0, w, 34);
-    for (let i = 0; i < 22; i++) {
-      g.fillStyle = i === 6 ? "#2a3550" : "transparent";
-      g.fillRect(0, 48 + i * 26, 210, 24);
-      g.fillStyle = "#5b6478";
-      g.fillRect(24 + (i % 4 === 0 ? 0 : 14), 56 + i * 26, 60 + r() * 90, 8);
-    }
-    const colors = ["#c8ccd6", "#7fb0f0", "#e2a566", "#9ccf8a", "#c792ea"];
-    for (let line = 0; line < 30; line++) {
-      const y = 56 + line * 22;
-      let x = 250 + ((r() * 4) | 0) * 26;
-      g.fillStyle = "#3a4254";
-      g.fillRect(226, y, 14, 8);
-      if (r() < 0.12) continue;
-      const words = 1 + ((r() * 6) | 0);
-      for (let k = 0; k < words; k++) {
-        const len = 20 + r() * 90;
-        g.fillStyle = colors[(r() * colors.length) | 0];
-        g.fillRect(x, y, len, 9);
-        x += len + 12;
-      }
-    }
-    // a second pane: something drawn
-    g.fillStyle = "#0a0c11";
-    g.fillRect(860, 34, w - 860, h - 34);
-    g.strokeStyle = "#e9dfc9";
-    g.lineWidth = 2;
-    g.globalAlpha = 0.85;
-    for (let k = 0; k < 9; k++) {
+    // title bar, file tree, tab
+    g.fillStyle = "#10131a";
+    g.fillRect(0, 0, w, 44);
+    g.fillRect(0, 44, 300, h - 44);
+    for (const [i, c] of ["#3b3f48", "#3b3f48", "#3b3f48"].entries()) {
+      g.fillStyle = c;
       g.beginPath();
-      const cx = 1070, cy = 360;
-      for (let a = 0; a <= 6.3; a += 0.05) {
-        const rr = 120 + 18 * Math.sin(a * 3 + k) + k * 6;
-        g.lineTo(cx + Math.cos(a) * rr * 0.9, cy + Math.sin(a) * rr);
-      }
-      g.stroke();
+      g.arc(26 + i * 22, 22, 7, 0, Math.PI * 2);
+      g.fill();
     }
-    g.globalAlpha = 1;
+    g.font = MONO;
+    g.textBaseline = "middle";
+    const files = ["assets", "  css", "  js", "    desk.js", "    home.js", "    playback.js", "  vendor", "index.html", "README.md"];
+    files.forEach((f, i) => {
+      if (i === 5) {
+        g.fillStyle = "#1a2030";
+        g.fillRect(0, 70 + i * 34 - 16, 300, 32);
+      }
+      g.fillStyle = i === 5 ? "#c3cbd8" : "#5d6678";
+      g.fillText(f, 28, 70 + i * 34);
+    });
+    g.fillStyle = "#0b0d12";
+    g.fillRect(300, 44, 210, 44);
+    g.fillStyle = "#c3cbd8";
+    g.fillText("playback.js", 324, 66);
+    // code
+    g.font = '500 26px "SF Mono", Menlo, ui-monospace, monospace';
+    CODE.forEach(([indent, ...parts], i) => {
+      const y = 136 + i * 42;
+      g.fillStyle = "#3a4152";
+      g.textAlign = "right";
+      g.fillText(String(i + 1), 380, y);
+      g.textAlign = "left";
+      let x = 420 + (indent ?? 0) * 64;
+      for (const [text, color] of parts) {
+        g.fillStyle = color;
+        g.fillText(text, x, y);
+        x += g.measureText(text).width;
+      }
+    });
+    // cursor
+    g.fillStyle = "#c3cbd8";
+    g.fillRect(420, 136 + CODE.length * 42 - 16, 3, 32);
   });
 }
 
 function terminalTexture() {
-  return canvasTexture(800, 520, (g, w, h) => {
-    const r = rng(5);
-    g.fillStyle = "#0b0d10";
+  return canvasTexture(1200, 780, (g, w, h) => {
+    g.fillStyle = "#0a0b0e";
     g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 20; i++) {
-      const y = 24 + i * 24;
-      g.fillStyle = i % 5 === 0 ? "#86c38a" : "#9aa3b2";
-      g.fillRect(20, y, 12, 9);
-      g.fillRect(44, y, 40 + r() * 420, 9);
-    }
-    g.fillStyle = "#e8e3d8";
-    g.fillRect(44, 24 + 20 * 24, 14, 14);
+    g.font = '500 24px "SF Mono", Menlo, ui-monospace, monospace';
+    g.textBaseline = "middle";
+    const lines = [
+      ["$ ", "node tools/render-desk/serve.mjs"],
+      ["", "http://127.0.0.1:4100/tools/render-desk/"],
+      ["", "saved 0001.webp"],
+      ["", "saved 0002.webp"],
+      ["", "saved 0004.webp"],
+      ["", "saved 0008.webp"],
+      ["", "saved 0016.webp"],
+      ["", "saved 0032.webp"],
+      ["", "saved 0064.webp"],
+      ["", "saved 0128.webp"],
+      ["", "saved 0256.webp"],
+      ["", "saved 0512.webp"],
+      ["", "saved 1024.webp"],
+    ];
+    lines.forEach(([p, t], i) => {
+      const y = 40 + i * 40;
+      g.fillStyle = "#86c38a";
+      g.fillText(p, 28, y);
+      g.fillStyle = p ? "#c3cbd8" : "#6f7889";
+      g.fillText(t, 28 + g.measureText(p).width, y);
+    });
+    g.fillStyle = "#c3cbd8";
+    g.fillRect(28, 40 + lines.length * 40 - 14, 14, 28);
   });
 }
 
-function chipTexture(color, spot) {
-  return canvasTexture(256, 32, (g, w, h) => {
+// A chip's edge: the base color with six inlaid spots around it.
+function chipEdgeTexture(color, spot) {
+  return canvasTexture(512, 16, (g, w, h) => {
     g.fillStyle = color;
     g.fillRect(0, 0, w, h);
     g.fillStyle = spot;
-    for (let i = 0; i < 6; i++) g.fillRect((i + 0.25) * (w / 6), 0, w / 6 / 2.2, h);
+    for (let i = 0; i < 6; i++) g.fillRect((i + 0.3) * (w / 6), 0, w / 6 / 2.6, h);
+  });
+}
+
+// A chip's face: spots at the rim, a thin ring, a lighter inlay.
+function chipFaceTexture(color, spot) {
+  return canvasTexture(256, 256, (g, w) => {
+    const c = w / 2;
+    g.fillStyle = color;
+    g.fillRect(0, 0, w, w);
+    g.strokeStyle = spot;
+    g.lineWidth = 20;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      g.beginPath();
+      g.arc(c, c, c - 10, a, a + 0.42);
+      g.stroke();
+    }
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(c, c, c * 0.62, 0, Math.PI * 2);
+    g.stroke();
+    g.fillStyle = "#ece6d8";
+    g.beginPath();
+    g.arc(c, c, c * 0.5, 0, Math.PI * 2);
+    g.fill();
+  });
+}
+
+function cardTexture(rank, suit, red) {
+  return canvasTexture(256, 360, (g, w, h) => {
+    g.fillStyle = "#f1ece1";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = red ? "#b3261e" : "#16171a";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.font = '600 46px Georgia, serif';
+    g.fillText(rank, 34, 40);
+    g.fillText(suit, 34, 86);
+    g.font = '120px Georgia, serif';
+    g.fillText(suit, w / 2, h / 2);
   });
 }
 
@@ -169,7 +251,7 @@ function monitor(scene) {
   panel.rotation.x = -0.06;
   g.add(panel);
   mesh(new RoundedBoxGeometry(0.62, 0.36, 0.022, 3, 0.006), shell, panel);
-  const screen = new T.MeshStandardMaterial({ color: 0x000000, roughness: 0.15, emissive: 0xffffff, emissiveMap: editorTexture(), emissiveIntensity: 1.6 });
+  const screen = new T.MeshStandardMaterial({ color: 0x000000, roughness: 0.15, emissive: 0xffffff, emissiveMap: editorTexture(), emissiveIntensity: 0.9 });
   mesh(new T.PlaneGeometry(0.604, 0.342), screen, panel, V(0, 0.004, 0.0115));
   g.position.set(-0.05, 0, -0.2);
   scene.add(g);
@@ -178,16 +260,50 @@ function monitor(scene) {
 function laptop(scene) {
   const g = new T.Group();
   const alu = physical(0xb9bcc2, 0.32, { metalness: 1 });
-  const keysMat = physical(0x1c1d20, 0.6);
   mesh(new RoundedBoxGeometry(0.31, 0.012, 0.215, 2, 0.004), alu, g, V(0, TOP + 0.006, 0));
-  mesh(new T.PlaneGeometry(0.27, 0.1), keysMat, g, V(0, TOP + 0.0122, -0.035), [-Math.PI / 2, 0, 0]);
-  mesh(new T.PlaneGeometry(0.11, 0.07), physical(0xa9adb3, 0.25, { metalness: 1 }), g, V(0, TOP + 0.0122, 0.06), [-Math.PI / 2, 0, 0]);
+  // the keyboard well, and its keys: six rows, the last with a wide space bar
+  mesh(new T.PlaneGeometry(0.276, 0.106), physical(0x0c0d0f, 0.8), g, V(0, TOP + 0.01205, -0.034), [-Math.PI / 2, 0, 0]);
+  const keys = [];
+  const kp = 0.0193, kz0 = -0.0835, ky = TOP + 0.0128;
+  const key = (x, z, w, d) => {
+    const geo = new RoundedBoxGeometry(w, 0.0014, d, 1, 0.0006);
+    geo.translate(x, ky, z);
+    keys.push(geo);
+  };
+  for (let col = 0; col < 14; col++) key(-0.1255 + col * kp, kz0, 0.0165, 0.0085); // function row
+  const rows = [[1, 13], [1.5, 12], [1.8, 11], [2.3, 10]]; // [wide first key, normal keys]
+  rows.forEach(([first, n], r) => {
+    const z = kz0 + 0.0135 + r * kp;
+    const fw = first * 0.0165;
+    key(-0.135 + fw / 2, z, fw, 0.0165);
+    let x = -0.135 + fw + 0.0028;
+    for (let i = 0; i < n; i++, x += kp) key(x + 0.00825, z, 0.0165, 0.0165);
+    const last = 0.135 - x;
+    if (last > 0.008) key(x + last / 2, z, last - 0.0028, 0.0165);
+  });
+  // bottom row, left to right: fn ctrl opt cmd space cmd opt ← ↑↓ →
+  const bz = kz0 + 0.0135 + 4 * kp;
+  let bx = -0.135;
+  for (const w of [0.0165, 0.0165, 0.0165, 0.0237, 0.0819, 0.0237, 0.0165, 0.0165, "updown", 0.0165]) {
+    if (w === "updown") {
+      key(bx + 0.00825, bz - 0.0043, 0.0165, 0.0079);
+      key(bx + 0.00825, bz + 0.0043, 0.0165, 0.0079);
+      bx += 0.0165 + 0.0028;
+      continue;
+    }
+    key(bx + w / 2, bz, w, 0.0165);
+    bx += w + 0.0028;
+  }
+  mesh(mergeGeometries(keys), physical(0x141518, 0.55), g);
+  // trackpad: the same aluminum, a little smoother, with a hairline edge
+  mesh(new RoundedBoxGeometry(0.124, 0.0006, 0.078, 1, 0.0003), physical(0x8f9399, 0.6, { metalness: 1 }), g, V(0, TOP + 0.0121, 0.058));
+  mesh(new RoundedBoxGeometry(0.12, 0.0008, 0.074, 1, 0.003), physical(0xb4b7bd, 0.22, { metalness: 1 }), g, V(0, TOP + 0.0123, 0.058));
   const lid = new T.Group();
   lid.position.set(0, TOP + 0.012, -0.1075);
   lid.rotation.x = -0.28;
   g.add(lid);
   mesh(new RoundedBoxGeometry(0.31, 0.205, 0.006, 2, 0.003), alu, lid, V(0, 0.1025, -0.003));
-  const screen = new T.MeshStandardMaterial({ color: 0x000000, roughness: 0.15, emissive: 0xffffff, emissiveMap: terminalTexture(), emissiveIntensity: 1.0 });
+  const screen = new T.MeshStandardMaterial({ color: 0x000000, roughness: 0.15, emissive: 0xffffff, emissiveMap: terminalTexture(), emissiveIntensity: 0.7 });
   mesh(new T.PlaneGeometry(0.29, 0.185), screen, lid, V(0, 0.105, 0.0005));
   g.position.set(0.6, 0, 0.16);
   g.rotation.y = -0.55;
@@ -215,7 +331,7 @@ function keyboard(scene) {
   cap(0.143, -0.045 + 4 * pitch, 0.04, "grey");
   const mats = { cream: physical(0xe3ddd0, 0.5), grey: physical(0x6d7178, 0.5), accent: physical(0xd2633a, 0.45) };
   for (const k in groups) mesh(mergeGeometries(groups[k]), mats[k], g);
-  g.position.set(-0.08, 0, 0.17);
+  g.position.set(0.0, 0, 0.17);
   g.rotation.y = 0.04;
   scene.add(g);
 }
@@ -242,15 +358,16 @@ function speaker(scene, x, z, rotY) {
   scene.add(g);
 }
 
-// An architect's lamp on the back left corner, its shade over the keyboard.
-export const LAMP = { head: V(-0.42, 1.22, -0.02), aim: V(-0.1, TOP, 0.42) };
+// An architect's lamp on the back left corner, its shade over the desk and
+// aimed steeply down, so the desk itself shadows the floor in front of it.
+export const LAMP = { head: V(-0.55, 1.13, 0.02), aim: V(-0.3, TOP, 0.1) };
 
 function lamp(scene) {
   const black = physical(0x18191c, 0.4, { metalness: 0.6 });
   const base = V(-0.68, TOP, -0.24);
   mesh(new T.CylinderGeometry(0.075, 0.08, 0.02, 40), black, scene, V(base.x, TOP + 0.01, base.z));
   const p0 = V(base.x, TOP + 0.03, base.z);
-  const elbow = V(-0.62, TOP + 0.46, -0.3);
+  const elbow = V(-0.74, TOP + 0.44, -0.3);
   mesh(new T.SphereGeometry(0.012, 16, 12), black, scene, p0);
   mesh(new T.SphereGeometry(0.012, 16, 12), black, scene, elbow);
   rod(p0, elbow, 0.0065, black, scene);
@@ -274,7 +391,7 @@ function lamp(scene) {
   const bulb = new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffc58a, emissiveIntensity: 5 });
   mesh(new T.SphereGeometry(0.022, 24, 16), bulb, shade, V(0, -0.04, 0));
 
-  const light = new T.SpotLight(0xffb77a, 26, 0, 0.9, 0.55, 2);
+  const light = new T.SpotLight(0xffb77a, 22, 0, 0.5, 0.9, 2);
   light.position.copy(head).addScaledVector(dir, 0.04);
   light.target.position.copy(LAMP.aim);
   light.radius = 0.025;
@@ -369,96 +486,99 @@ function violin(scene) {
   mesh(new T.BoxGeometry(0.045, 0.02, 0.012), ebony, g, V(-0.05, 0.012, 0.158));
   mesh(new T.BoxGeometry(0.69, 0.001, 0.009), physical(0xeee8da, 0.8), g, V(0.285, 0.014, 0.146), [0, Math.atan2(0.04, 0.74), 0]);
 
-  g.position.set(-0.52, 0, 1.16);
-  g.rotation.y = 0.3;
+  g.position.set(-0.72, TOP, 0.12);
+  g.rotation.y = 0.25;
   scene.add(g);
 }
 
 // ---------------------------------------------------------------- poker
 
-function pokerCase(scene) {
-  const g = new T.Group();
-  const alu = physical(0xc7cad0, 0.34, { metalness: 1 });
-  const foam = physical(0x0c0c0e, 0.95);
-  const W = 0.41, D = 0.23, H = 0.065, t = 0.004;
-  mesh(new T.BoxGeometry(W, t, D), alu, g, V(0, t / 2, 0));
-  mesh(new T.BoxGeometry(W, H, t), alu, g, V(0, H / 2, D / 2));
-  mesh(new T.BoxGeometry(W, H, t), alu, g, V(0, H / 2, -D / 2));
-  mesh(new T.BoxGeometry(t, H, D), alu, g, V(W / 2, H / 2, 0));
-  mesh(new T.BoxGeometry(t, H, D), alu, g, V(-W / 2, H / 2, 0));
-  mesh(new T.BoxGeometry(W - 2 * t, 0.002, D - 2 * t), foam, g, V(0, t + 0.001, 0));
-  // lid, fallen open
-  const lid = new T.Group();
-  lid.position.set(0, H, -D / 2);
-  lid.rotation.x = -2.4;
-  g.add(lid);
-  mesh(new T.BoxGeometry(W, t, D), alu, lid, V(0, 0.018, D / 2));
-  mesh(new T.BoxGeometry(W, 0.02, t), alu, lid, V(0, 0.008, D));
-  mesh(new T.BoxGeometry(W - 0.01, 0.003, D - 0.01), foam, lid, V(0, 0.0145, D / 2));
-  // handle
-  mesh(new T.TorusGeometry(0.04, 0.006, 8, 24, Math.PI), physical(0x111113, 0.6), g, V(0, H * 0.6, D / 2 + 0.012), [0, 0, 0]);
+// Chips as real chips: an edge with inlaid spots, faces with a rim and an
+// inlay. Sides and faces are separate meshes so each gets its own texture.
+const CHIP_R = 0.0195, CHIP_H = 0.0033;
+const CHIPS = { white: ["#e9e4d8", "#2a4f9a"], red: ["#9e2119", "#efe9dc"], blue: ["#203f87", "#efe9dc"], green: ["#1d5e35", "#efe9dc"], black: ["#141416", "#efe9dc"] };
 
-  // five rows of chips standing on edge, and a slot with two decks
-  const colors = [["#e9e4d8", "#2a4f9a"], ["#b3261e", "#efe9dc"], ["#24489a", "#efe9dc"], ["#1f6b3a", "#efe9dc"], ["#141416", "#efe9dc"]];
-  const chipGeo = new T.CylinderGeometry(0.0195, 0.0195, 0.0033, 22);
-  chipGeo.rotateZ(Math.PI / 2);
-  colors.forEach(([c, s], row) => {
-    const geos = [];
-    const z = -D / 2 + 0.03 + row * 0.04;
-    for (let i = 0; i < 82; i++) {
-      const cg = chipGeo.clone();
-      cg.translate(-W / 2 + 0.012 + i * 0.00345, 0.024, z);
-      geos.push(cg);
+function chipStack(parent, x, z, n, kind, seed) {
+  const [c, s] = CHIPS[kind];
+  const r = rng(seed);
+  const sides = [], faces = [];
+  for (let i = 0; i < n; i++) {
+    const dx = (r() - 0.5) * 0.0016, dz = (r() - 0.5) * 0.0016, turn = r() * Math.PI * 2;
+    const y = TOP + CHIP_H / 2 + i * CHIP_H;
+    const side = new T.CylinderGeometry(CHIP_R, CHIP_R, CHIP_H * 0.97, 48, 1, true);
+    side.rotateY(turn);
+    side.translate(x + dx, y, z + dz);
+    sides.push(side);
+    if (i === n - 1) {
+      // only the top chip's face shows
+      const face = new T.CircleGeometry(CHIP_R, 48);
+      face.rotateX(-Math.PI / 2);
+      face.rotateY(turn);
+      face.translate(x + dx, y + CHIP_H / 2, z + dz);
+      faces.push(face);
     }
-    mesh(mergeGeometries(geos), physical(0xffffff, 0.45, { map: chipTexture(c, s) }), g);
-  });
-  mesh(new T.BoxGeometry(0.064, 0.02, 0.09), physical(0xb3261e, 0.5), g, V(0.158, 0.014, -0.05));
-  mesh(new T.BoxGeometry(0.064, 0.02, 0.09), physical(0x24489a, 0.5), g, V(0.158, 0.014, 0.05));
-
-  // a few stacks beside the case
-  const stacks = [[0.3, 0.12, 11, 1], [0.34, 0.06, 7, 3], [0.27, 0.03, 5, 0]];
-  for (const [x, z, n, ci] of stacks) {
-    const [c, s] = colors[ci];
-    const geos = [];
-    for (let i = 0; i < n; i++) {
-      const cg = new T.CylinderGeometry(0.0195, 0.0195, 0.0033, 22);
-      cg.translate(x + (Math.sin(i * 7.1) * 0.0012), 0.00165 + i * 0.0034, z + Math.cos(i * 3.3) * 0.0012);
-      geos.push(cg);
-    }
-    mesh(mergeGeometries(geos), physical(0xffffff, 0.45, { map: chipTexture(c, s) }), g);
   }
-  g.position.set(0.42, 0, 1.38);
-  g.rotation.y = -0.45;
-  scene.add(g);
+  mesh(mergeGeometries(sides), physical(0xffffff, 0.4, { map: chipEdgeTexture(c, s), clearcoat: 0.3 }), parent);
+  mesh(mergeGeometries(faces), physical(0xffffff, 0.4, { map: chipFaceTexture(c, s), clearcoat: 0.3 }), parent);
+}
+
+// A few stacks and two cards on the desk, between the keyboard and laptop.
+function poker(scene) {
+  chipStack(scene, 0.24, 0.16, 14, "red", 1);
+  chipStack(scene, 0.282, 0.142, 9, "blue", 2);
+  chipStack(scene, 0.262, 0.2, 6, "black", 3);
+  chipStack(scene, 0.3, 0.19, 11, "white", 4);
+  chipStack(scene, 0.215, 0.215, 3, "green", 5);
+  // one material per mesh: the path tracer mixes up per-face material lists
+  const stock = physical(0xf1ece1, 0.45);
+  const card = (rank, suit, red, x, z, rot) => {
+    const g = new T.Group();
+    mesh(new RoundedBoxGeometry(0.0635, 0.0006, 0.0889, 1, 0.0003), stock, g, V(0, 0.0003, 0));
+    mesh(new T.PlaneGeometry(0.0635, 0.0889), physical(0xffffff, 0.45, { map: cardTexture(rank, suit, red) }), g, V(0, 0.00062, 0), [-Math.PI / 2, 0, 0]);
+    g.position.set(x, TOP, z);
+    g.rotation.y = rot;
+    scene.add(g);
+  };
+  card("A", "♠", false, 0.16, 0.29, 0.35);
+  card("A", "♥", true, 0.205, 0.3, 0.12);
 }
 
 // ---------------------------------------------------------------- scene
 
+// Everything is built facing +z, then the whole setup turns a quarter left
+// (counterclockwise seen from above) to face the camera side-on.
+const TURN = Math.PI / 2;
+
 export function buildDesk() {
   const scene = new T.Scene();
   scene.background = new T.Color(0x000000);
-  // a faint night sky, so what the lamp misses still has an edge
+  // the faintest sky, so edges the lamp misses aren't entirely lost
   const sky = new T.GradientEquirectTexture(64);
   sky.topColor.set(0x1a2236);
   sky.bottomColor.set(0x000000);
   sky.update();
   scene.environment = sky;
-  scene.environmentIntensity = 0.35;
-  desk(scene);
-  monitor(scene);
-  laptop(scene);
-  keyboard(scene);
-  speaker(scene, -0.48, -0.2, 0.22);
-  speaker(scene, 0.36, -0.22, -0.22);
-  const light = lamp(scene);
-  violin(scene);
-  pokerCase(scene);
+  scene.environmentIntensity = 0.06;
 
-  // floor: dark, wide, lit only where the lamp reaches
-  mesh(new T.PlaneGeometry(40, 40), physical(0x0e0f12, 0.85), scene, V(0, 0, 0), [-Math.PI / 2, 0, 0]);
-  // haze, so the lamp's light shows in the air
+  const setup = new T.Group();
+  setup.rotation.y = TURN;
+  scene.add(setup);
+  desk(setup);
+  monitor(setup);
+  laptop(setup);
+  keyboard(setup);
+  speaker(setup, -0.48, -0.2, 0.22);
+  speaker(setup, 0.36, -0.22, -0.22);
+  const light = lamp(setup);
+  violin(setup);
+  poker(setup);
+
+  // floor: nearly black and matte, so the lamp's spill fades instead of
+  // drawing a bright pool
+  mesh(new T.PlaneGeometry(40, 40), physical(0x050506, 0.95), scene, V(0, 0, 0), [-Math.PI / 2, 0, 0]);
+  // a little haze, so the cone of light shows
   const fog = new T.FogVolumeMaterial({ color: 0xffffff });
-  fog.density = 0.01;
+  fog.density = 0.004;
   mesh(new T.BoxGeometry(6, 2.2, 6), fog, scene, V(0, 1.1, 0));
   return { scene, light };
 }
@@ -474,8 +594,8 @@ export function fitCamera(cam, aspect) {
 
 export function makeCamera(aspect) {
   const cam = new T.PerspectiveCamera(22, aspect, 0.1, 100);
-  const target = V(0.0, 0.36, 0.68);
-  const az = 0.95, el = 0.42, dist = 6.2;
+  const target = V(0.0, 0.5, 0.2).applyAxisAngle(V(0, 1, 0), TURN);
+  const az = 0.95, el = 0.42, dist = 6.7;
   cam.position.set(target.x + Math.sin(az) * Math.cos(el) * dist, target.y + Math.sin(el) * dist, target.z + Math.cos(az) * Math.cos(el) * dist);
   cam.lookAt(target);
   cam.userData.target = target;
