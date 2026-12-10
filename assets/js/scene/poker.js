@@ -810,9 +810,9 @@ function cards(parent) {
   };
   // the king underneath, the ace across it
   const bow = 0.0005;
-  place(cardGeometry("king", bow), 0.243, TOP, 0.285, 0.3);
-  place(cardGeometry("ace", bow), 0.272, TOP + CT + bow * 0.9, 0.275, 0.06);
-  place(boxGeometry(), 0.348, TOP, 0.29, 0.5);
+  place(cardGeometry("king", bow), 0.33, TOP, 0.285, 0.3);
+  place(cardGeometry("ace", bow), 0.36, TOP + CT + bow * 0.9, 0.275, 0.06);
+  place(boxGeometry(), 0.235, TOP, 0.29, 0.5);
   const geo = mergeGeometries(parts);
   geo.clearGroups();
   mesh(geo, physical(0xffffff, 0.36, { map: cardAtlas(), clearcoat: 0.25, clearcoatRoughness: 0.3 }), parent);
@@ -825,7 +825,7 @@ function cards(parent) {
 // keyboard, and turned by TURN to fit that wide, shallow space.
 const PIVOT = V(0.305, 0, 0.208);
 const SPOT = V(0.235, 0, -0.045);
-const TURN = Math.PI / 2;
+const TURN = -Math.PI / 2;
 
 export function poker(parent) {
   const scene = new T.Group();
