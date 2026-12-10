@@ -11,7 +11,7 @@ import { canvasTexture, rng } from "./util.js";
 // The white pages are about 1.0 in linear light; at these intensities they
 // read as bright paper without clipping, and the screen as a whole (about a
 // quarter white) throws a soft cool wash onto the desk and keyboard.
-export const GLOW = { monitor: 2.0, laptop: 1.6 };
+export const GLOW = { monitor: 1.6, laptop: 1.3 };
 
 const UI = '-apple-system, system-ui, "Helvetica Neue", Helvetica, Arial, sans-serif';
 const MONO = '"SF Mono", Menlo, ui-monospace, monospace';

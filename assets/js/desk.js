@@ -193,7 +193,9 @@ export function fitCamera(cam, aspect) {
 
 export function makeCamera(aspect) {
   const cam = new T.PerspectiveCamera(22, aspect, 0.1, 100);
-  const target = V(0.0, 0.5, 0.2).applyAxisAngle(V(0, 1, 0), TURN);
+  // aimed so what the lamp and screens light (monitor, pool, laptop) sits
+  // centered across the frame, a little above the middle (40% from the top)
+  const target = V(0.0, 0.7, 0.12).applyAxisAngle(V(0, 1, 0), TURN);
   const az = 0.95, el = 0.42, dist = 6.7;
   cam.position.set(target.x + Math.sin(az) * Math.cos(el) * dist, target.y + Math.sin(el) * dist, target.z + Math.cos(az) * Math.cos(el) * dist);
   cam.lookAt(target);

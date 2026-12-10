@@ -3,10 +3,14 @@
 // crossfade. The counter is the convergence of the picture on screen; see
 // playback.js for how a crossfade's sample count is worked out.
 
-import { CHECKPOINTS, frameUrl, frameAt, advance, format } from "./playback.js?v=31";
+import { CHECKPOINTS, frameUrl, frameAt, advance, format } from "./playback.js?v=32";
 
 const [first, second] = document.querySelectorAll("[data-frame]");
 const counter = document.querySelector("[data-nines]");
+
+// On a touch screen there's no hover: a tap on the counter shows its aside.
+const asking = document.querySelector("[data-asking]");
+asking.addEventListener("click", () => asking.classList.toggle("is-asking"));
 const line = document.querySelector("[data-line]");
 const LINE_AT = 1000; // samples per pixel before the line appears
 const LAST = CHECKPOINTS.at(-1);

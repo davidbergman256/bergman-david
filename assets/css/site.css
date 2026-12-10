@@ -143,11 +143,31 @@ a:hover {
 }
 
 .nines {
+  position: relative;
   font-weight: 300;
   font-size: 15px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   min-width: 9ch;
+}
+
+/* "thinking about the tails": over the counter, on hover (or a tap) */
+.nines .aside {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.5em);
+  white-space: nowrap;
+  color: var(--muted);
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 600ms ease, transform 600ms ease;
+  pointer-events: none;
+}
+
+.nines:hover .aside,
+.nines.is-asking .aside {
+  opacity: 1;
+  transform: none;
 }
 
 .line {
