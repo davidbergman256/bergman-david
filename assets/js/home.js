@@ -14,10 +14,12 @@ const [first, second] = document.querySelectorAll("[data-frame]");
 // parallax canvas, once ready, draws the same.
 const state = { under: first, over: second, weight: 0 };
 let parallax = null;
-createParallax(document.querySelector("[data-parallax]"), [first, second]).then((p) => {
+const canvas = document.querySelector("[data-parallax]");
+// The canvas replaces the images once it has drawn a frame of its own.
+canvas.addEventListener("drawn", () => document.querySelector("[data-scene]").classList.add("has-parallax"), { once: true });
+createParallax(canvas, [first, second]).then((p) => {
   if (!p) return;
   parallax = p;
-  document.querySelector("[data-scene]").classList.add("has-parallax");
   parallax.show(state.under, state.over, state.weight);
 });
 function shown(under, over, weight) {

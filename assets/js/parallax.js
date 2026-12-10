@@ -114,7 +114,7 @@ export async function createParallax(canvas, images) {
   let lo = images[0], hi = images[1], w = 0;
   const pointer = { x: 0, y: 0 }; // where the cursor is, -1…1 across the window
   const shown = { x: 0, y: 0 }; // where the picture is, easing toward it
-  let pending = false, last = 0;
+  let pending = false, last = 0, drawn = false;
 
   function draw(now) {
     pending = false;
@@ -142,6 +142,11 @@ export async function createParallax(canvas, images) {
     const scale = REACH / 0.1;
     gl.uniform2f(u("offset"), -shown.x * scale, shown.y * scale * 1.5 * 0.5);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    // the first time a real frame is on the canvas, it can take over
+    if (!drawn && held.get(lo).n !== null) {
+      drawn = true;
+      canvas.dispatchEvent(new Event("drawn"));
+    }
 
     if (Math.abs(pointer.x - shown.x) + Math.abs(pointer.y - shown.y) > 0.001) request();
   }

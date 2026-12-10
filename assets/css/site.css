@@ -110,11 +110,11 @@ a:hover {
 /* With WebGL the frames are drawn through the parallax canvas (parallax.js)
    and the images only feed it; without, the images are the picture. */
 .scene canvas {
-  display: none;
+  visibility: hidden;
 }
 
 .scene.has-parallax canvas {
-  display: block;
+  visibility: visible;
 }
 
 .scene.has-parallax img {
