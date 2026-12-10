@@ -4,3 +4,5 @@ export * from "three";
 export { WebGLPathTracer, FogVolumeMaterial, PhysicalSpotLight, GradientEquirectTexture } from "three-gpu-pathtracer";
 export { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 export { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+export { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+export { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";

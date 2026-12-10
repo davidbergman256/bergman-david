@@ -16,18 +16,28 @@ const OUT = join(ROOT, "assets", "desk");
 const PREVIEWS = join(ROOT, "tools", "render-desk", "previews");
 // The preview page reloads when any of these change.
 const WATCHED = ["assets/js/desk.js", "tools/render-desk/render.js", "tools/render-desk/model.js"].map((f) => join(ROOT, f));
+const WATCHED_DIRS = ["assets/js/scene", "assets/models"].map((d) => join(ROOT, d));
+async function watchedFiles() {
+  const extra = [];
+  for (const d of WATCHED_DIRS) {
+    try {
+      for (const e of await readdir(d, { recursive: true, withFileTypes: true })) if (e.isFile()) extra.push(join(e.parentPath ?? e.path, e.name));
+    } catch {}
+  }
+  return [...WATCHED, ...extra];
+}
 const PORT = 4100;
 const TYPES = {
   ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript",
   ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml",
-  ".webp": "image/webp", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg",
+  ".webp": "image/webp", ".gltf": "model/gltf+json", ".glb": "model/gltf-binary", ".bin": "application/octet-stream", ".woff2": "font/woff2", ".png": "image/png", ".jpg": "image/jpeg",
 };
 
 createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   try {
     if (url.pathname === "/scene-version") {
-      const times = await Promise.all(WATCHED.map(async (f) => (await stat(f)).mtimeMs));
+      const times = await Promise.all((await watchedFiles()).map(async (f) => (await stat(f).catch(() => ({ mtimeMs: 0 }))).mtimeMs));
       res.writeHead(200, { "content-type": "text/plain", "cache-control": "no-store" }).end(String(Math.max(...times)));
       return;
     }

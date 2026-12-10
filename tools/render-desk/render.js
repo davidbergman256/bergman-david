@@ -41,7 +41,7 @@ renderer.toneMapping = T.AgXToneMapping;
 renderer.toneMappingExposure = 1.0;
 document.body.appendChild(renderer.domElement);
 
-const { scene } = buildDesk();
+const { scene } = await buildDesk();
 const camera = makeCamera(W / H);
 const pt = new T.WebGLPathTracer(renderer);
 pt.renderDelay = 0;
@@ -49,7 +49,8 @@ pt.minSamples = 0;
 pt.fadeDuration = 0;
 pt.bounces = 6;
 pt.multipleImportanceSampling = true;
-pt.tiles.set(4, 4); // small GPU jobs (1/16 of the frame each), so none runs long enough to reset the GPU
+pt.tiles.set(4, 4);
+pt.textureSize.set(2048, 2048); // every texture is resized to this; the screens need the detail // small GPU jobs (1/16 of the frame each), so none runs long enough to reset the GPU
 pt.setScene(scene, camera);
 
 const gl = renderer.getContext();

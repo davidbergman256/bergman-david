@@ -4,6 +4,21 @@
 // change here carries over; only the lighting is approximate.
 // The frame is 3:2, like the homepage. Reloads itself when the scene changes
 // and keeps the camera where it was.
+//
+// Snapshot mode, for headless screenshots (tools/render-desk/snap.sh):
+//   ?snap&pos=x,y,z&target=x,y,z&light=work|lamp
+// world coordinates (the desk is turned: its front faces +x); without pos
+// and target, the homepage view. No sharing, no reloading; sets
+// document.title to "ready" once drawn.
+const params = new URLSearchParams(location.search);
+const SNAP = params.has("snap");
+const vec = (k) => (params.get(k) ? params.get(k).split(",").map(Number) : null);
+if (SNAP) {
+  // show errors in the screenshot itself
+  const fail = (msg) => (document.body.innerHTML = `<pre style="color:#f66;font:16px Menlo;white-space:pre-wrap;padding:20px">${msg}</pre>`);
+  addEventListener("error", (e) => fail(`error: ${e.message}\n${e.filename}:${e.lineno}`));
+  addEventListener("unhandledrejection", (e) => fail(`error: ${e.reason?.stack ?? e.reason}`));
+}
 
 import * as T from "/assets/vendor/three-pt.js";
 import { buildDesk, makeCamera } from "/assets/js/desk.js";
@@ -18,7 +33,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 
-const { scene, light } = buildDesk();
+const { scene, light } = await buildDesk();
 scene.traverse((o) => {
   if (!o.isMesh) return;
   if (o.material.isFogVolumeMaterial) o.visible = false; // the haze only means something path traced
@@ -38,7 +53,9 @@ scene.add(work);
 const hero = makeCamera(1.5);
 const camera = hero.clone();
 const target = hero.userData.target.clone();
-const saved = JSON.parse(sessionStorage.getItem("deskView") ?? "null");
+const saved = SNAP
+  ? { position: vec("pos") ?? hero.position.toArray(), target: vec("target") ?? hero.userData.target.toArray(), work: params.get("light") !== "lamp" }
+  : JSON.parse(sessionStorage.getItem("deskView") ?? "null");
 if (saved) {
   camera.position.fromArray(saved.position);
   target.fromArray(saved.target);
@@ -47,6 +64,7 @@ if (saved) {
 camera.lookAt(target);
 
 function remember() {
+  if (SNAP) return;
   sessionStorage.setItem("deskView", JSON.stringify({ position: camera.position.toArray(), target: target.toArray(), work: work.visible }));
 }
 
@@ -63,7 +81,7 @@ function draw() {
 }
 
 function fit() {
-  const w = Math.min(innerWidth, (innerHeight - 30) * 1.5);
+  const w = SNAP ? innerWidth : Math.min(innerWidth, (innerHeight - 30) * 1.5);
   renderer.setSize(w, w / 1.5);
   draw();
 }
@@ -154,6 +172,13 @@ async function share(note) {
   const p = camera.position.toArray().map((v) => +v.toFixed(3));
   const t = target.toArray().map((v) => +v.toFixed(3));
   log(`${note}: camera ${JSON.stringify(p)} target ${JSON.stringify(t)} ${work.visible ? "work light" : "lamp only"}`);
+}
+
+if (SNAP) {
+  document.getElementById("help").remove();
+  renderer.render(scene, camera);
+  requestAnimationFrame(() => (document.title = "ready"));
+  throw "snapshot mode: done"; // stop here: no sharing, no reloading
 }
 
 // After every scene change, send the current view, so Claude sees the result.
