@@ -812,7 +812,7 @@ function cards(parent) {
   const bow = 0.0005;
   place(cardGeometry("king", bow), 0.243, TOP, 0.285, 0.3);
   place(cardGeometry("ace", bow), 0.272, TOP + CT + bow * 0.9, 0.275, 0.06);
-  place(boxGeometry(), 0.368, TOP, 0.29, 0.5);
+  place(boxGeometry(), 0.348, TOP, 0.29, 0.5);
   const geo = mergeGeometries(parts);
   geo.clearGroups();
   mesh(geo, physical(0xffffff, 0.36, { map: cardAtlas(), clearcoat: 0.25, clearcoatRoughness: 0.3 }), parent);
@@ -821,11 +821,11 @@ function cards(parent) {
 // ---------------------------------------------------------------- the lot
 
 // The layout below was made around PIVOT; the whole lot is moved so PIVOT
-// lands on SPOT, the brightest free patch of the lamp's pool (between the
-// monitor stand and the left speaker, behind the bow), turned by TURN.
+// lands on SPOT, between the monitor stand, the right speaker and the
+// keyboard, and turned by TURN to fit that wide, shallow space.
 const PIVOT = V(0.305, 0, 0.208);
-const SPOT = V(-0.29, 0, -0.165);
-const TURN = 0;
+const SPOT = V(0.235, 0, -0.045);
+const TURN = Math.PI / 2;
 
 export function poker(parent) {
   const scene = new T.Group();

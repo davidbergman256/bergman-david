@@ -195,8 +195,8 @@ export function cables(scene) {
     ], r, scene);
   }
 
-  // ---- the keyboard: USB-C out of its back, across behind the poker chips
-  // into the laptop's left side
+  // ---- the keyboard: USB-C out of its back, along its back edge and in front
+  // of the poker chips, into the laptop's left side
   {
     const r = 0.0025;
     const K = frame(0, 0.17, 0.04);
@@ -206,13 +206,13 @@ export function cables(scene) {
     cable([
       K(0.05, TOP + 0.011, -0.0825),
       K(0.051, TOP + 0.008, -0.094),
-      V(0.056, TOP + r, 0.06),
-      V(0.08, TOP + r, 0.042),
-      V(0.14, TOP + r, 0.031),
-      V(0.22, TOP + r, 0.038),
-      V(0.3, TOP + r, 0.055),
-      V(0.37, TOP + r, 0.05),
-      V(0.425, TOP + r, 0.03),
+      V(0.062, TOP + r, 0.084),
+      V(0.1, TOP + r, 0.09),
+      V(0.17, TOP + r, 0.094),
+      V(0.25, TOP + r, 0.088),
+      V(0.33, TOP + r, 0.075),
+      V(0.395, TOP + r, 0.055),
+      V(0.435, TOP + r, 0.034),
       L(-0.19, TOP + r + 0.001, -0.04),
       L(-0.175, TOP + 0.006, -0.04),
     ], r, scene);
