@@ -21,7 +21,7 @@
 export const PASSES = ["lamp", "monitor", "rest"];
 const VERSION = 4; // bump after re-rendering the frames or the clips
 // The last checkpoint the saved frames go to (see CHECKPOINTS in playback.js).
-export const RENDERED_TO = 256;
+export const RENDERED_TO = 4096;
 
 export function passUrl(pass, n) {
   return `/assets/desk/${pass}-${String(n).padStart(4, "0")}.webp?v=${VERSION}`;
