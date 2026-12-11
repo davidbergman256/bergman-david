@@ -249,3 +249,13 @@ found a reason to differ:
   when pointed at and offer nothing to click.
 - **On an upright screen** the speakers' label sits above the left speaker
   on two lines, and the project names sit higher, clear of the laptop.
+- **The lamp's haze is smoothed.** Traced like everything else, the beam
+  under the lamp was a spray of bright dots even at 4096 samples: the haze
+  is thin, a ray seldom scatters in it, and near the bulb each scatter is
+  very bright. So the lamp's pass is traced without the haze, and the haze
+  is added from a map: the difference between that pass with and without
+  the haze, traced at a quarter of the size with 65536 samples, then
+  blurred over about 12 of the picture's pixels (`tools/render-desk/haze.js`,
+  `hazemap.js`). It is the one part of the picture that is filtered and not
+  only traced. The monitor's pass and the rest keep the haze in the scene
+  as designed; their light is spread out and leaves no dots.

@@ -1,6 +1,6 @@
 // Serves the repo for the render page and saves the frames it sends (and
-// the depth map, the object map and the clips: depth.html, objects.html,
-// clips.html).
+// the depth map, the object map, the clips and the lamp's haze: depth.html,
+// objects.html, clips.html, haze.html).
 //   node tools/render-desk/serve.mjs
 //   open http://127.0.0.1:4100/tools/render-desk/           the full render
 //   open http://127.0.0.1:4100/tools/render-desk/?preview   quick path-traced previews
@@ -68,6 +68,19 @@ createServer(async (req, res) => {
       await writeFile(join(PREVIEWS, name), body);
       await writeFile(join(PREVIEWS, "latest.webp"), body);
       console.log(`saved previews/${name}`);
+      res.writeHead(204).end();
+      return;
+    }
+    // the lamp's haze, for the renders (hazemap.js): the map itself, kept
+    // with the tools, and what it was blurred from, kept with the previews
+    if (req.method === "PUT" && (url.pathname === "/save/haze.bin" || url.pathname === "/save/haze-raw.bin")) {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      const body = Buffer.concat(chunks);
+      const raw = url.pathname.endsWith("raw.bin");
+      await mkdir(PREVIEWS, { recursive: true });
+      await writeFile(raw ? join(PREVIEWS, "haze-raw.bin") : join(ROOT, "tools", "render-desk", "haze.bin"), body);
+      console.log(`saved ${raw ? "previews/haze-raw.bin" : "haze.bin"} (${(body.length / 1024).toFixed(0)} KB)`);
       res.writeHead(204).end();
       return;
     }

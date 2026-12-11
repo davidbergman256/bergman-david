@@ -207,11 +207,13 @@ export async function buildDesk() {
   // floor: nearly black and matte, so the lamp's spill fades instead of
   // drawing a bright pool
   mesh(new T.PlaneGeometry(40, 40), physical(0x050506, 0.95), scene, V(0, 0, 0), [-Math.PI / 2, 0, 0]).userData.floor = true;
-  // a little haze, so the cone of light shows
+  // a little haze, so the cone of light shows. The renders take it out of
+  // the scene for the lamp's pass and add it back smoothed: see
+  // tools/render-desk/hazemap.js
   const fog = new T.FogVolumeMaterial({ color: 0xffffff });
   fog.density = 0.004;
-  mesh(new T.BoxGeometry(6, 2.2, 6), fog, scene, V(0, 1.1, 0));
-  return { scene, light, pose, parts };
+  const haze = mesh(new T.BoxGeometry(6, 2.2, 6), fog, scene, V(0, 1.1, 0));
+  return { scene, light, pose, parts, haze };
 }
 
 // Keep the whole scene in frame on tall screens by widening the vertical

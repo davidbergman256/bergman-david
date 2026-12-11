@@ -3,7 +3,7 @@
 // weeks. It plays through Spotify's own player, shown small while it plays.
 // Nothing is asked of Spotify until the visitor starts the song.
 
-import { usable } from "./speakers.js?v=38";
+import { usable } from "./speakers.js?v=39";
 
 const SONG_URL = "/assets/song.json";
 const API = "https://open.spotify.com/embed/iframe-api/v1";

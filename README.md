@@ -25,10 +25,11 @@ On a phone the first tap on a thing points at it and a second tap clicks it. Eac
 How the picture is made:
 
 - The scene is `assets/js/desk.js` and `assets/js/scene/`. It is rendered three times, once per group of lights (lamp, monitor, the rest), and saved at 1, 2, 4 … 4096 samples in linear light (`assets/desk/lamp-0001.webp` …). The page adds the three up (`assets/js/light.js`, `view.js`), which is how the lamp can go off and the monitor brighten after the fact.
+- The haze in the lamp's beam is the one thing not traced with the rest: at any number of samples worth waiting for it comes out as bright dots. It is traced on its own, small and for much longer, blurred, and added to the lamp's pictures (`tools/render-desk/hazemap.js` says how).
 - What moves is a clip (`assets/js/clips.js`): the part of the picture around a thing, rendered with the thing at each step of its motion, and drawn over the picture.
 - `assets/desk/objects.png` says what the pointer is over, and `depth.webp` shifts the picture a little as the pointer moves.
 
-To render it again after changing the scene or the camera (a Mac with Chrome; about an hour for the frames and about as long for the clips):
+To render it again after changing the scene or the camera (a Mac with Chrome; about an hour for the haze, two and a half for the frames and as long for the clips):
 
 ```bash
 node tools/render-desk/serve.mjs
@@ -40,6 +41,10 @@ tools/render-desk/objects.sh
 
 ```bash
 tools/render-desk/depth.sh
+```
+
+```bash
+tools/render-desk/render.sh haze.html
 ```
 
 ```bash

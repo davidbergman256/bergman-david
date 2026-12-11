@@ -5,9 +5,11 @@
 // Saves, through serve.mjs, clip-NAME-PASS.webp (every frame of a clip side
 // by side in a grid, in linear light) and clips.json (where each clip sits in
 // the picture). Run after the main render, and again whenever the scene or
-// the camera changes.
+// the camera changes. Like the main render, the lamp's pass is traced
+// without the haze and gets it from the haze map (hazemap.js).
 // ?samples=N  samples per frame (default 1024)
 // ?only=NAME,NAME  renders those clips alone and keeps the others' entries
+// ?pass=NAME  renders that pass alone and leaves the other passes' files
 // ?clearcoat=off  as in render.js; use it if the main render did
 
 import * as T from "/assets/vendor/three-pt.js";
@@ -15,6 +17,7 @@ import { buildDesk, makeCamera } from "/assets/js/desk.js";
 import { PASSES, encode } from "/assets/js/light.js";
 import { only } from "/assets/js/scene/passes.js";
 import { CLIPS, FRAME, MARGIN, grid } from "/assets/js/clips.js";
+import { hazeFor, loadHaze } from "./hazemap.js";
 
 const log = (msg) => fetch("/log", { method: "POST", body: `[clips] ${msg}` }).catch(() => {});
 const fail = (e) => {
@@ -27,13 +30,16 @@ addEventListener("unhandledrejection", (e) => fail(e.reason));
 const params = new URLSearchParams(location.search);
 const SAMPLES = +(params.get("samples") ?? 1024);
 const names = params.has("only") ? params.get("only").split(",") : Object.keys(CLIPS);
+const passes = params.has("pass") ? [params.get("pass")] : PASSES;
+if (!passes.every((p) => PASSES.includes(p))) throw new Error(`no such pass: ${passes}`);
 const status = document.getElementById("status");
 
 const renderer = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
 document.body.appendChild(renderer.domElement);
 
-const { scene, light, pose, parts } = await buildDesk();
+const { scene, light, pose, parts, haze } = await buildDesk();
+const addHaze = await loadHaze();
 const camera = makeCamera(FRAME.w / FRAME.h);
 if (params.get("clearcoat") === "off") scene.traverse((o) => o.isMesh && o.material.clearcoat && (o.material.clearcoat = 0));
 
@@ -95,7 +101,7 @@ for (const name of names) {
   camera.setViewOffset(FRAME.w, FRAME.h, at.x, at.y, at.w, at.h);
   const floats = new Float32Array(at.w * at.h * 4);
   const sheets = Object.fromEntries(
-    PASSES.map((pass) => {
+    passes.map((pass) => {
       const c = document.createElement("canvas");
       c.width = cols * at.w;
       c.height = rows * at.h;
@@ -106,8 +112,9 @@ for (const name of names) {
   for (let f = 0; f < frames; f++) {
     pose[clip.pose](clip.values[f]);
     scene.updateMatrixWorld(true);
-    for (const pass of PASSES) {
+    for (const pass of passes) {
       only(scene, light, pass);
+      hazeFor(scene, haze, pass);
       pt.setScene(scene, camera);
       pt.renderSample();
       while (pt.isCompiling) {
@@ -125,6 +132,7 @@ for (const name of names) {
       if (pt.target.texture.type !== T.FloatType) throw new Error("the tracer's target isn't float");
       if (pt.target.width !== at.w || pt.target.height !== at.h) throw new Error(`the tracer drew ${pt.target.width}×${pt.target.height}, not the crop`);
       renderer.readRenderTargetPixels(pt.target, 0, 0, at.w, at.h, floats);
+      if (pass === "lamp") addHaze(floats, at);
       // into its cell of the sheet, top row first, as log light
       const g = sheets[pass].getContext("2d");
       const img = g.createImageData(at.w, at.h), d = img.data;
@@ -142,7 +150,7 @@ for (const name of names) {
     log(`${name} frame ${f + 1}/${frames} at ${seconds()} s`);
   }
   pose[clip.pose](0);
-  for (const pass of PASSES) await put(`clip-${name}-${pass}.webp`, await webp(sheets[pass]));
+  for (const pass of passes) await put(`clip-${name}-${pass}.webp`, await webp(sheets[pass]));
   index[name] = { ...at, frames, cols, rows };
 }
 

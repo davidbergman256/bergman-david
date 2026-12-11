@@ -4,8 +4,11 @@
 // adds the passes up and plays them back. It also saves still.webp: the
 // last checkpoint with every light on, tone mapped, for where the page
 // can't do the adding. Re-run after changing the scene in assets/js/desk.js.
+// The lamp's pass is traced without the haze, which is added from a map
+// made beforehand (haze.html: see hazemap.js).
 // ?to=N stops after checkpoint N (for a quick check).
-// ?pass=NAME renders only that pass (and no still).
+// ?pass=NAME renders only that pass (the still then takes the other passes
+// from the frames already saved).
 // ?preview renders 64 samples at half size with every light on, saves it as
 // a preview, and reloads by itself whenever the scene changes.
 // ?clearcoat=off renders without any material's clear coat. On this Mac's
@@ -16,8 +19,9 @@
 import * as T from "/assets/vendor/three-pt.js";
 import { buildDesk, makeCamera } from "/assets/js/desk.js";
 import { CHECKPOINTS } from "/assets/js/playback.js";
-import { PASSES, encode, agx, srgb } from "/assets/js/light.js";
+import { PASSES, encode, decode, agx, srgb } from "/assets/js/light.js";
 import { only } from "/assets/js/scene/passes.js";
+import { hazeFor, loadHaze } from "./hazemap.js";
 
 // Report to the server's console, so whoever runs it can follow along.
 const log = (msg) => fetch("/log", { method: "POST", body: String(msg) }).catch(() => {});
@@ -54,7 +58,8 @@ renderer.toneMapping = T.AgXToneMapping;
 renderer.toneMappingExposure = 1.0;
 document.body.appendChild(renderer.domElement);
 
-const { scene, light } = await buildDesk();
+const { scene, light, haze } = await buildDesk();
+const addHaze = PREVIEW ? null : await loadHaze();
 const camera = makeCamera(W / H);
 if (params.get("clearcoat") === "off") {
   let n = 0;
@@ -85,11 +90,12 @@ const put = async (name, canvas, q) => {
 };
 
 // The tracer's own picture, before tone mapping: linear light, as floats,
-// bottom row first.
+// bottom row first. The lamp's pass gets its haze here.
 const floats = new Float32Array(W * H * 4);
-function readLinear() {
+function readLinear(pass) {
   if (pt.target.texture.type !== T.FloatType) throw new Error("the tracer's target isn't float");
   renderer.readRenderTargetPixels(pt.target, 0, 0, W, H, floats);
+  if (pass === "lamp") addHaze(floats, { x: 0, y: 0, w: W, h: H });
   return floats;
 }
 const out = document.createElement("canvas");
@@ -125,7 +131,7 @@ const asScreen = (r, g, b, d, i) => {
 // pass from its linear light. Returns the bytes written.
 async function save(pass, n) {
   if (PREVIEW) return put("preview.webp", renderer.domElement, 0.9);
-  const lin = readLinear();
+  const lin = readLinear(pass);
   let sum = 0;
   for (let i = 0; i < lin.length; i += 4) sum += lin[i] + lin[i + 1] + lin[i + 2];
   log(`${pass} ${n}: mean linear light ${(sum / (W * H * 3)).toFixed(5)}`);
@@ -159,6 +165,7 @@ const total = new Float32Array(W * H * 4); // every pass's last checkpoint, adde
 for (const pass of passes) {
   const lit = only(scene, light, pass);
   if (pass !== "all" && !lit) throw new Error(`pass ${pass} has no light sources`);
+  hazeFor(scene, haze, pass);
   pt.setScene(scene, camera);
   // The shaders compile in parallel. Until they're ready the tracer counts
   // samples without drawing any, so wait for them, then start from zero.
@@ -194,13 +201,25 @@ for (const pass of passes) {
     frames++;
   }
   if (!PREVIEW) {
-    const lin = readLinear();
+    const lin = readLinear(pass);
     for (let i = 0; i < lin.length; i++) total[i] += lin[i];
   }
 }
-if (!PREVIEW && passes.length === PASSES.length) {
+if (!PREVIEW) {
   status.textContent = "saving the still…";
   await tick();
+  // the passes not rendered this time, from their saved frames
+  for (const pass of PASSES.filter((p) => !passes.includes(p))) {
+    const img = new Image();
+    img.src = `/assets/desk/${pass}-${String(stopAt).padStart(4, "0")}.webp`;
+    await img.decode();
+    out2d.drawImage(img, 0, 0, W, H);
+    const d = out2d.getImageData(0, 0, W, H).data;
+    for (let y = 0; y < H; y++) {
+      let from = y * W * 4, to = (H - 1 - y) * W * 4;
+      for (let x = 0; x < W; x++, from += 4, to += 4) for (let k = 0; k < 3; k++) total[to + k] += decode(d[from + k] / 255);
+    }
+  }
   paint(total, asScreen);
   bytes += await put("still.webp", out, 0.9);
 }

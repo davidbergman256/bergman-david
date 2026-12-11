@@ -7,10 +7,10 @@
 // for how a crossfade's sample count is worked out.
 // The things on the desk answer the pointer: see touch.js.
 
-import { CHECKPOINTS, frameAt, advance, format } from "./playback.js?v=38";
-import { PASSES, RENDERED_TO, passUrl, STILL_URL } from "./light.js?v=38";
-import { createView } from "./view.js?v=38";
-import { touch } from "./touch.js?v=38";
+import { CHECKPOINTS, frameAt, advance, format } from "./playback.js?v=39";
+import { PASSES, RENDERED_TO, passUrl, STILL_URL } from "./light.js?v=39";
+import { createView } from "./view.js?v=39";
+import { touch } from "./touch.js?v=39";
 
 const scene = document.querySelector("[data-scene]");
 const canvas = document.querySelector("[data-view]");

@@ -2,6 +2,7 @@
 # Runs a render page in headless Chrome on this Mac's GPU until the page
 # says it is done, apart from the app you are working in (a long render in
 # a visible tab can take the whole app down with it).
+#   tools/render-desk/render.sh haze.html            the lamp's haze map, which the next two need
 #   tools/render-desk/render.sh                      the frames (index.html), to 4096 samples
 #   tools/render-desk/render.sh index.html "to=256"  a quick render
 #   tools/render-desk/render.sh clips.html           the clips
@@ -23,10 +24,11 @@ trap 'pkill -f "user-data-dir=$PROFILE" 2>/dev/null; kill $CHROME 2>/dev/null; w
 # each page sets its title to "done" or "failed" when it ends
 while kill -0 $CHROME 2>/dev/null; do
   sleep 5
-  TITLE=$(curl -s "http://127.0.0.1:$PORT/json" | grep -o '"title": *"[^"]*"' | head -1)
-  case "$TITLE" in
-    *done*) echo "done"; exit 0 ;;
-    *failed*) echo "failed: see the server's log"; exit 1 ;;
+  # every tab's title: Chrome opens some of its own beside the page
+  TITLES=$(curl -s "http://127.0.0.1:$PORT/json" | grep -o '"title": *"[^"]*"')
+  case "$TITLES" in
+    *'"done"'*) echo "done"; exit 0 ;;
+    *'"failed"'*) echo "failed: see the server's log"; exit 1 ;;
   esac
 done
 echo "Chrome quit before the render ended"

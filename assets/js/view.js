@@ -5,9 +5,9 @@
 // parts of the picture where something is moving (clips.js), each one more
 // quad, faded out toward its edges.
 
-import { PASSES, GLSL } from "./light.js?v=38";
-import { DEPTH, disparity, offsetFor, sourceUV, EASE } from "./parallax.js?v=38";
-import { FRAME, FEATHER } from "./clips.js?v=38";
+import { PASSES, GLSL } from "./light.js?v=39";
+import { DEPTH, disparity, offsetFor, sourceUV, EASE } from "./parallax.js?v=39";
+import { FRAME, FEATHER } from "./clips.js?v=39";
 
 const VERTEX = `
 attribute vec2 corner;
