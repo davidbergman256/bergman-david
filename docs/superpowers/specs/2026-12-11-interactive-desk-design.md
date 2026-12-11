@@ -164,8 +164,9 @@ presses play there.
   open, about A5, handwriting on both pages. The larger words are the real
   titles of the published blog posts (one today); the rest is its opening
   lines and handwriting-like lines. The writing is baked into the render, so
-  a new post shows in the notebook only after a re-render. Needs a
-  handwriting font with an open licence (a download).
+  a new post shows in the notebook only after a re-render. Written with
+  Bradley Hand, which ships with macOS, where the render runs; only its
+  pixels end up in the picture, so nothing is downloaded or shipped.
 - **Violin** moves. The desk is nearly full, so the builder tries three
   placements in the model view and David picks from snapshots.
 - **Camera** about 1.5× closer and re-centred, so the objects are big enough

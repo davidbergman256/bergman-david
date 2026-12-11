@@ -8,6 +8,8 @@ import { monitorTexture, laptopTexture, GLOW } from "./scene/screens.js";
 import { lamp } from "./scene/lamp.js";
 import { violin } from "./scene/violin.js";
 import { poker } from "./scene/poker.js";
+import { notebook } from "./scene/notebook.js";
+import { layout } from "./scene/layout.js";
 import { cables } from "./scene/cables.js";
 
 // ---------------------------------------------------------------- the desk
@@ -94,7 +96,7 @@ function laptop(scene) {
   scene.add(g);
 }
 
-function keyboard(scene) {
+function keyboard(scene, z) {
   const g = new T.Group();
   mesh(new RoundedBoxGeometry(0.36, 0.02, 0.125, 2, 0.006), physical(0x2a2c30, 0.45), g, V(0, TOP + 0.01, 0));
   const groups = { cream: [], grey: [], accent: [] };
@@ -115,12 +117,14 @@ function keyboard(scene) {
   cap(0.143, -0.045 + 4 * pitch, 0.04, "grey");
   const mats = { cream: physical(0xe3ddd0, 0.5), grey: physical(0x6d7178, 0.5), accent: physical(0xd2633a, 0.45) };
   for (const k in groups) mesh(mergeGeometries(groups[k]), mats[k], g);
-  g.position.set(0.0, 0, 0.17);
+  g.position.set(0.0, 0, z);
   g.rotation.y = 0.04;
   scene.add(g);
 }
 
-function speaker(scene, x, z, rotY) {
+// push: how far the woofer's cone stands out of its rest position, in meters
+// (for the frames of it playing).
+function speaker(scene, x, z, rotY, push = 0) {
   const g = new T.Group();
   const oak = physical(0xffffff, 0.5, { map: woodTexture("#a8784a", "#5a3a1e", 9, 90) });
   const baffle = physical(0x141416, 0.7);
@@ -132,8 +136,8 @@ function speaker(scene, x, z, rotY) {
   mesh(new T.TorusGeometry(0.047, 0.006, 10, 40), physical(0x1d1e21, 0.8), g, V(0, wy, fz));
   const cone = new T.LatheGeometry([new T.Vector2(0.044, 0), new T.Vector2(0.016, -0.018), new T.Vector2(0.0, -0.016)], 40);
   cone.rotateX(Math.PI / 2);
-  mesh(cone, physical(0x2b2c2f, 0.6), g, V(0, wy, fz));
-  mesh(new T.SphereGeometry(0.016, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), physical(0x3a3b3f, 0.4), g, V(0, wy, fz - 0.016), [Math.PI / 2, 0, 0]);
+  mesh(cone, physical(0x2b2c2f, 0.6), g, V(0, wy, fz + push));
+  mesh(new T.SphereGeometry(0.016, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), physical(0x3a3b3f, 0.4), g, V(0, wy, fz - 0.016 + push), [Math.PI / 2, 0, 0]);
   // tweeter
   mesh(new T.TorusGeometry(0.02, 0.004, 8, 30), physical(0x101012, 0.5), g, V(0, TOP + 0.178, fz));
   mesh(new T.SphereGeometry(0.014, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), physical(0xb7b9bd, 0.25, { metalness: 1 }), g, V(0, TOP + 0.178, fz), [Math.PI / 2, 0, 0]);
@@ -150,7 +154,9 @@ function speaker(scene, x, z, rotY) {
 const TURN = Math.PI / 2;
 
 // Async because some parts load models from files.
-export async function buildDesk() {
+// arrangement: which of the trial arrangements to build (scene/layout.js).
+export async function buildDesk({ arrangement } = {}) {
+  const at = layout(arrangement);
   const scene = new T.Scene();
   scene.background = new T.Color(0x000000);
   // the faintest sky, so edges the lamp misses aren't entirely lost
@@ -167,12 +173,13 @@ export async function buildDesk() {
   desk(setup);
   monitor(setup);
   laptop(setup);
-  keyboard(setup);
+  keyboard(setup, at.keyboard);
   speaker(setup, -0.48, -0.2, 0.22);
   speaker(setup, 0.36, -0.22, -0.22);
-  const [light] = await Promise.all([lamp(setup), violin(setup)]);
-  poker(setup);
-  cables(setup);
+  // the notebook lies open in the lamp's pool, in front of the left speaker
+  const [light] = await Promise.all([lamp(setup), violin(setup, at), notebook(setup, [-0.38, 0.15, 0.1])]);
+  poker(setup, at.poker);
+  cables(setup, at);
 
   // floor: nearly black and matte, so the lamp's spill fades instead of
   // drawing a bright pool
@@ -198,7 +205,7 @@ export function makeCamera(aspect) {
   // aimed so what the lamp and screens light (monitor, pool, laptop) sits
   // centered across the frame, a little above the middle (40% from the top)
   const target = V(0.0, 0.7, 0.12).applyAxisAngle(V(0, 1, 0), TURN);
-  const az = 0.95, el = 0.42, dist = 6.7;
+  const az = 0.95, el = 0.42, dist = 4.5;
   cam.position.set(target.x + Math.sin(az) * Math.cos(el) * dist, target.y + Math.sin(el) * dist, target.z + Math.cos(az) * Math.cos(el) * dist);
   cam.lookAt(target);
   cam.userData.target = target;

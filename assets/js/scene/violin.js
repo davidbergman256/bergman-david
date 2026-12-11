@@ -710,19 +710,18 @@ function makeBow() {
 
 // ---------------------------------------------------------------- placing
 
-export async function violin(scene) {
+// at: where they lie (scene/layout.js).
+export async function violin(scene, at) {
   const { inst, contact } = makeViolin();
   const v = rest(inst, contact);
-  // diagonally, scroll toward the back left, the body in the lamp's pool
-  v.position.set(-0.2, TOP, 0.25);
-  v.rotation.y = Math.PI - 0.3;
+  v.position.set(at.violin[0], TOP, at.violin[1]);
+  v.rotation.y = at.violin[2];
   v.userData.object = "violin"; // for the homepage's object map
   scene.add(v);
 
   const b = makeBow();
-  // behind it and parallel, hair toward the violin
-  b.position.set(-0.04, TOP, 0.08);
-  b.rotation.y = Math.PI - 0.27;
+  b.position.set(at.bow[0], TOP, at.bow[1]);
+  b.rotation.y = at.bow[2];
   b.userData.object = "violin";
   scene.add(b);
 }

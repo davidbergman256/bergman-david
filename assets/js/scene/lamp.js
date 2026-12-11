@@ -4,7 +4,7 @@
 // The lamp is Poly Haven's "Desk Lamp Arm 01" (CC0, see assets/models/
 // CREDITS.md). Its glTF is one static mesh (no skeleton), 0.89 m tall, in
 // meters, with the mount's top at y = 0. So it isn't posed: the whole model
-// is placed and turned so its shade looks down at the violin and keyboard.
+// is placed and turned so its shade looks down at the notebook and keyboard.
 
 import { T, TOP, V } from "./util.js";
 
@@ -17,10 +17,10 @@ const AXIS = V(-0.251, -0.871, -0.422).normalize();
 
 // Where the mount sits (back left corner of the desk, clear of the monitor),
 // and the direction from it the shade should face. The light then lands
-// about 0.53 m from the mount, near (-0.24, TOP, 0): between the violin and
-// keyboard, and far enough back that the pool stays off the floor in front.
+// about 0.53 m from the mount, near (-0.28, TOP, 0): on the notebook and
+// the keyboard, and far enough back that the pool stays off the floor in front.
 const MOUNT = V(-0.74, TOP, -0.18);
-const AIM = V(-0.3, TOP, -0.03);
+const AIM = V(-0.34, TOP, -0.03);
 
 export const LAMP = {};
 

@@ -7,10 +7,10 @@
 // The map stores, per pixel of the frame, inverse depth scaled between NEAR
 // and FAR (meters from the camera): white is NEAR or closer, black FAR or
 // beyond. A pixel's shift is proportional to its inverse depth minus that
-// of FOCUS, the point the motion pivots on (the camera's target, 6.7 m out;
+// of FOCUS, the point the motion pivots on (the camera's target, 4.5 m out;
 // see makeCamera in desk.js). Empty background is stored at FOCUS too, so
 // the black never moves and the desk's silhouette doesn't smear into it.
-export const DEPTH = { near: 5, far: 12, focus: 6.7, url: "/assets/desk/depth.webp?v=1" };
+export const DEPTH = { near: 3, far: 9, focus: 4.5, url: "/assets/desk/depth.webp?v=2" };
 
 // Inverse depth of a point `meters` from the camera, as stored in the map.
 export function disparity(meters) {

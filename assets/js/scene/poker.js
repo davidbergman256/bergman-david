@@ -827,10 +827,12 @@ const PIVOT = V(0.305, 0, 0.208);
 const SPOT = V(0.235, 0, -0.045);
 const TURN = -Math.PI / 2;
 
-export function poker(parent) {
+// at: [x, z, turn] to put the lot somewhere else (scene/layout.js).
+export function poker(parent, at) {
   const scene = new T.Group();
-  scene.rotation.y = TURN;
-  scene.position.copy(SPOT).sub(PIVOT.clone().applyAxisAngle(V(0, 1, 0), TURN));
+  const spot = at ? V(at[0], 0, at[1]) : SPOT, turn = at ? at[2] : TURN;
+  scene.rotation.y = turn;
+  scene.position.copy(spot).sub(PIVOT.clone().applyAxisAngle(V(0, 1, 0), turn));
   parent.add(scene);
   const chips = new Chips(11);
   const many = (v, n) => Array(n).fill(v);
@@ -849,6 +851,9 @@ export function poker(parent) {
   chips.onRim(100, 0.345, 0.205, 0.022, Math.PI / 4);
   chips.flat(25, 0.303, 0.224);
   chips.flat(1, 0.386, 0.186);
-  chips.build(scene);
+  const pile = new T.Group();
+  pile.userData.object = "chips"; // for the homepage's object map
+  scene.add(pile);
+  chips.build(pile);
   cards(scene);
 }

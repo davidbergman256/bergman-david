@@ -24,7 +24,7 @@ try {
   renderer.setClearColor(new T.Color(bg / 255, bg / 255, bg / 255), 1);
   document.body.append(renderer.domElement);
 
-  const { scene } = await buildDesk();
+  const { scene } = await buildDesk({ arrangement: new URLSearchParams(location.search).get("arrangement") });
   scene.background = null;
   scene.environment = null;
   scene.traverse((o) => {
