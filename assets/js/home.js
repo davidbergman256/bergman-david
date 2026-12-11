@@ -27,10 +27,6 @@ function shown(under, over, weight) {
   parallax?.show(under, over, weight);
 }
 const counter = document.querySelector("[data-nines]");
-
-// On a touch screen there's no hover: a tap on the counter shows its aside.
-const asking = document.querySelector("[data-asking]");
-asking.addEventListener("click", () => asking.classList.toggle("is-asking"));
 const line = document.querySelector("[data-line]");
 const LINE_AT = 1000; // samples per pixel before the line appears
 const LAST = CHECKPOINTS.at(-1);
