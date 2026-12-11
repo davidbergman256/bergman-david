@@ -254,29 +254,6 @@ a:hover {
   color: var(--lamp);
 }
 
-/* photos */
-
-.photos {
-  display: grid;
-  gap: clamp(48px, 10vh, 120px);
-}
-
-.photos figure {
-  margin: 0;
-}
-
-.photos img {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: #0c0c0d;
-}
-
-.photos figcaption {
-  margin-top: 0.8em;
-  color: var(--faint);
-}
-
 /* posts */
 
 .post h1 {

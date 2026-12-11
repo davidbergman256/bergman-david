@@ -3,7 +3,7 @@
 Static personal site for David Bergman, deployed with GitHub Pages from the root of `main`. Plain HTML, CSS, and ES modules; GitHub Pages runs Jekyll on each push, but only to turn blog posts into pages: files without front matter are copied as they are.
 
 - `/` is a desk in the dark, path traced live in the browser (`assets/js/home.js`, scene in `assets/js/desk.js`). The counter in the corner is the render's own convergence: Monte Carlo noise falls as 1/√n in the samples per pixel n, so it shows 1 − 0.1/√n, which is 90% at one sample, 99% at a hundred, 99.9% at ten thousand. It never reaches 100. Dragging turns the desk and throws the samples away.
-- `/projects/` (made), `/photos/` (noticed), `/blog/` (wrote).
+- `/projects/` (made), `/blog/` (wrote).
 
 Everything is set in Mozilla Text (`assets/fonts/mozilla-text.woff2`, OFL, original in `Mozilla_Text/`).
 
@@ -26,7 +26,7 @@ To preview the blog locally you need Jekyll (`gem install github-pages`, then `j
 
 ## Other upkeep
 
-To add a photo, put it in `assets/photos/` and copy one of the `<figure>` blocks in `photos/index.html`, changing its path, size, alt text, and caption. The resume is `assets/David_Bergman_Resume.pdf`.
+The resume is `assets/David_Bergman_Resume.pdf`.
 
 CSS and JS are cache-busted with a `?v=N` query in the HTML files. When you change them, bump every `?v=N` to the same new number.
 
