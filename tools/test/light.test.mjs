@@ -50,7 +50,8 @@ test("srgb curve ends", () => {
   close(srgb(1), 1, 1e-9);
 });
 
-test("pass urls", () => assert.equal(passUrl("lamp", 16), "/assets/desk/lamp-0016.webp?v=2"));
+// the version changes with every re-render, so only its form is checked
+test("pass urls", () => assert.match(passUrl("lamp", 16), /^\/assets\/desk\/lamp-0016\.webp\?v=\d+$/));
 
 test("the shader source carries the same range", () => {
   assert.match(GLSL, /vec3 decodeLight\( vec3 v \)/);
