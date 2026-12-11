@@ -9,7 +9,8 @@ const lamp = (OBJECTS.indexOf("lamp") + 1) * GREY_STEP;
 for (let y = 3; y <= 6; y++) for (let x = 8; x <= 11; x++) map.fill(lamp, (y * W + x) * 4, (y * W + x) * 4 + 3);
 
 test("the objects, in the order the map numbers them", () => {
-  assert.deepEqual(OBJECTS, ["monitor", "lamp", "speakers", "violin", "chips", "notebook"]);
+  assert.deepEqual(OBJECTS, ["monitor", "lamp", "speakers", "violin", "chips", "notebook", "laptop"]);
+  assert.ok(OBJECTS.length * GREY_STEP <= 255, "every grey fits in a byte");
   assert.equal(lamp, 64);
 });
 test("inside the block", () => assert.equal(lookup(map, W, H, 0.5, 0.5), "lamp"));

@@ -3,12 +3,13 @@
 // weeks. It plays through Spotify's own player, shown small while it plays.
 // Nothing is asked of Spotify until the visitor starts the song.
 
-import { usable } from "./speakers.js?v=39";
+import { usable } from "./speakers.js?v=40";
 
 const SONG_URL = "/assets/song.json";
 const API = "https://open.spotify.com/embed/iframe-api/v1";
 
-// The song ({ name, artist, id }), or null if there is none to play.
+// The song ({ name, artist, id } and, where a catalogue knows the tempo,
+// bpm), or null if there is none to play.
 export async function loadSong() {
   try {
     const r = await fetch(SONG_URL, { cache: "no-cache" });
@@ -40,7 +41,9 @@ const loadApi = () =>
 // the player, and the callbacks follow what the player does either way:
 // on.sound() when sound starts, on.silence() when it is paused, on.ended()
 // when the song (or its preview) runs out, on.broken() if the player can't
-// be loaded. Returns the function that closes it.
+// be loaded. While it plays, on.position(ms) says how far into the song the
+// player is, each time the player reports it. Returns the function that
+// closes it.
 export function openPlayer(holder, id, on) {
   let closed = false, controller = null, sounding = false;
   const close = () => {
@@ -74,6 +77,7 @@ export function openPlayer(holder, id, on) {
         if (!data.isPaused) {
           if (data.isBuffering || !(data.position > 0)) return;
           sounding = true;
+          on.position?.(data.position);
           on.sound();
         } else if (sounding) {
           // it was playing and now isn't. Stopped at the start or the end,

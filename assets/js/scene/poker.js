@@ -346,18 +346,39 @@ function chipTemplates() {
   return templates;
 }
 
+// The chips' floating (Chips.pose). The chips don't all start at once: the
+// last starts SPREAD of the way through, and each takes the rest of the time.
+const SPREAD = 0.45;
+// A rise that starts gently, goes a little past its end (by OVER, at PEAK)
+// and comes back (0…1 in, 0…1 out).
+const OVER = 0.06, PEAK = 0.72;
+const spring = (u) => {
+  if (u >= PEAK) return 1 + OVER * (0.5 + 0.5 * Math.cos((Math.PI * (u - PEAK)) / (1 - PEAK)));
+  const w = u / PEAK;
+  return (1 + OVER) * w * w * (3 - 2 * w);
+};
+// A chip tips once it has room: later than it rises, and gently.
+const settle = (u) => {
+  const v = Math.min(1, Math.max(0, (u - 0.2) / 0.8));
+  return v * v * (3 - 2 * v);
+};
+
 // Collects every chip's geometry, then makes the two meshes.
 class Chips {
   constructor(seed) {
     this.r = rng(seed);
+    this.chance = rng(seed + 101); // for the floating, so the chips lie as they did before it was added
     this.templates = chipTemplates();
     this.faces = [];
     this.sides = [];
-    this.lifts = []; // per chip: how far it rises when the stacks split, in meters
+    this.centers = []; // per chip: where its middle is, as built
+    this.loose = []; // the chips that float by themselves (see float)
+    this.columns = []; // per stack: its chips that float, lowest first (see stack)
   }
   // A chip at (x, y, z) desk-local, y its center; tilt is a quaternion.
-  add(value, x, y, z, turn = this.r() * Math.PI * 2, tilt = null, lift = 0) {
-    this.lifts.push(lift);
+  // Returns its number.
+  add(value, x, y, z, turn = this.r() * Math.PI * 2, tilt = null) {
+    this.centers.push(V(x, y, z));
     const r = this.r;
     const q = new T.Quaternion().setFromAxisAngle(V(0, 1, 0), turn);
     if (tilt) q.premultiply(tilt);
@@ -381,26 +402,54 @@ class Chips {
       geo.setAttribute("color", new T.BufferAttribute(c, 4));
       out.push(geo);
     }
+    return this.centers.length - 1;
+  }
+  // How chip `chip` (its number) floats when pointed at: up by `lift`,
+  // tipped by `tilt` so its top face turns toward `dir`, moved `out` along
+  // `dir`, starting `delay` (0…1) into the motion.
+  float(chip, { lift, tilt, dir, delay, out = 0 }) {
+    this.loose.push({ chip, lift, tilt, dir, delay, out });
+    return chip;
   }
   // A stack standing on the desk. lean: how far each chip slips, and which way.
   stack(values, x, z, { lean = 0, dir = 0, jitter = 0.0005 } = {}) {
     const r = this.r;
     let ox = 0, oz = 0;
+    // When pointed at, the lower chips stay; above them the stack opens like
+    // a concertina from the top down, each chip tipped another way, the
+    // gaps and the tips growing toward the top. A chip's gap is the room
+    // under it: enough that it and the chip below never touch.
+    const stay = Math.ceil(values.length * 0.45), m = values.length - stay;
+    const most = 0.38 * Math.min(1, 0.4 + 0.6 * (m / 9)); // short stacks tip less
+    const f = this.chance;
+    const turnBy = Math.PI + 0.7, from = f() * Math.PI * 2;
+    const column = [];
+    let below = 0;
     values.forEach((v, i) => {
       if (i > 0) {
         ox += Math.cos(dir) * lean + (r() - 0.5) * jitter;
         oz += Math.sin(dir) * lean + (r() - 0.5) * jitter;
       }
       const tilt = new T.Quaternion().setFromEuler(new T.Euler((r() - 0.5) * 0.006, 0, (r() - 0.5) * 0.006));
-      // split: the lowest third stays on the desk; above it a gap opens,
-      // and each chip hangs a little further from the one below
-      const j = i - Math.ceil(values.length * 0.35) + 1;
-      this.add(v, x + ox, TOP + H / 2 + i * H, z + oz, undefined, tilt, j > 0 ? 0.006 + 0.006 * j : 0);
+      const chip = this.add(v, x + ox, TOP + H / 2 + i * H, z + oz, undefined, tilt);
+      const j = i - stay + 1; // 1 for the lowest chip that floats
+      if (j < 1) return;
+      const tip = most * (j / m) ** 0.8 * (0.8 + 0.4 * f());
+      column.push({
+        chip,
+        tilt: tip,
+        dir: from + j * turnBy + (f() - 0.5) * 0.5,
+        gap: 0.004 + 0.9 * R * (Math.sin(tip) + Math.sin(below)),
+        out: 0.0012 * (j / m) * f(),
+        delay: SPREAD * (1 - j / m), // the top chip first
+      });
+      below = tip;
     });
+    this.columns.push(column);
   }
   // A chip flat on the desk.
   flat(v, x, z) {
-    this.add(v, x, TOP + H / 2, z);
+    return this.add(v, x, TOP + H / 2, z);
   }
   // A chip with one side on the desk and the other up on the rim of a flat
   // chip at (bx, bz), its center d away in direction dir.
@@ -411,7 +460,7 @@ class Chips {
     const axis = V(-uz, 0, ux).normalize();
     const tilt = new T.Quaternion().setFromAxisAngle(axis, -ang);
     const y = TOP + Math.tan(ang) * R + (H / 2) / Math.cos(ang);
-    this.add(v, bx + ux * d, y, bz + uz * d, undefined, tilt);
+    return this.add(v, bx + ux * d, y, bz + uz * d, undefined, tilt);
   }
   // A chip standing on its edge, leaning (alpha from upright) against the
   // side of a stack at (sx, sz), on the stack's dir side.
@@ -424,7 +473,7 @@ class Chips {
     // the chip's axis (face normal) points away from the stack, tipped up
     const normal = V(ux * Math.cos(alpha), Math.sin(alpha), uz * Math.cos(alpha));
     const tilt = new T.Quaternion().setFromUnitVectors(V(0, 1, 0), normal);
-    this.add(v, sx + ux * c.s, c.y, sz + uz * c.s, undefined, tilt);
+    return this.add(v, sx + ux * c.s, c.y, sz + uz * c.s, undefined, tilt);
   }
   build(parent) {
     const f = chipFaceTextures(), e = chipEdgeTextures();
@@ -438,13 +487,46 @@ class Chips {
       mesh(sides, physical(0xffffff, 1, { map: e.map, roughnessMap: e.rough, ...common }), parent),
     ];
   }
-  // The stacks split by t (0: as built, 1: fully apart).
+  // Where every chip is, t (0…1) of the way through floating: per chip a
+  // matrix that moves it from where it was built, or null if it stays.
+  moves(t) {
+    const out = Array(this.centers.length).fill(null);
+    const put = (chip, dy, tilt, dir, along) => {
+      const c = this.centers[chip], ux = Math.cos(dir), uz = Math.sin(dir);
+      // about its own middle: tip it, then carry it
+      const q = new T.Quaternion().setFromAxisAngle(V(-uz, 0, ux), -tilt);
+      out[chip] = new T.Matrix4()
+        .makeTranslation(c.x + ux * along, c.y + dy, c.z + uz * along)
+        .multiply(new T.Matrix4().makeRotationFromQuaternion(q))
+        .multiply(new T.Matrix4().makeTranslation(-c.x, -c.y, -c.z));
+    };
+    // how far along a chip is, when it starts `delay` in
+    const along = (delay) => Math.min(1, Math.max(0, (t - delay) / (1 - SPREAD)));
+    for (const column of this.columns) {
+      // each chip rides on the gaps under it, so no two can ever meet
+      let y = 0;
+      for (const c of column) {
+        const u = along(c.delay);
+        y += c.gap * spring(u);
+        const tip = settle(u);
+        put(c.chip, y, c.tilt * tip, c.dir, c.out * tip);
+      }
+    }
+    for (const c of this.loose) {
+      const u = along(c.delay);
+      const rise = spring(u); // out as it rises, so the leaning chip comes away from its stack
+      put(c.chip, c.lift * rise, c.tilt * settle(u), c.dir, c.out * rise);
+    }
+    return out;
+  }
+  // The chips float by t (0: as built, 1: all the way up).
   pose(t) {
+    const moves = t ? this.moves(t) : null;
     [this.faces, this.sides].forEach((list, k) => {
       const m = this.meshes[k];
       if (m.geometry !== this.rest[k]) m.geometry.dispose();
       if (!t) return void (m.geometry = this.rest[k]);
-      const g = mergeGeometries(list.map((geo, i) => (this.lifts[i] ? geo.clone().translate(0, this.lifts[i] * t, 0) : geo)));
+      const g = mergeGeometries(list.map((geo, i) => (moves[i] ? geo.clone().applyMatrix4(moves[i]) : geo)));
       g.clearGroups();
       m.geometry = g;
     });
@@ -846,7 +928,8 @@ const PIVOT = V(0.305, 0, 0.208);
 const SPOT = V(-0.31, 0, -0.115);
 const TURN = Math.PI;
 
-// Returns the chips' group and the function that splits their stacks.
+// Returns the chips' group and the function that floats them (0: as they
+// lie, 1: all the way up).
 export function poker(parent) {
   const scene = new T.Group();
   scene.rotation.y = TURN;
@@ -863,12 +946,13 @@ export function poker(parent) {
   // a sloppy one, slipping toward the back
   chips.stack([...many(5, 6), ...many(25, 3), 5, 5], 0.374, 0.076, { lean: 0.0006, dir: -2.2, jitter: 0.0012 });
   // one chip leaning on the tall red stack
-  chips.leaning(25, 0.262, 0.12, Math.atan2(0.6, -0.8), 0.32);
-  // a small mess in front
-  chips.flat(500, 0.345, 0.205);
-  chips.onRim(100, 0.345, 0.205, 0.022, Math.PI / 4);
-  chips.flat(25, 0.303, 0.224);
-  chips.flat(1, 0.386, 0.186);
+  const away = Math.atan2(0.6, -0.8);
+  chips.float(chips.leaning(25, 0.262, 0.12, away, 0.32), { lift: 0.034, tilt: 0.5, dir: away, delay: 0.1, out: 0.016 });
+  // a few loose ones right beside the stacks
+  chips.float(chips.flat(500, 0.34, 0.196), { lift: 0.021, tilt: 0.34, dir: 2.2, delay: 0.3 });
+  chips.float(chips.onRim(100, 0.34, 0.196, 0.022, Math.PI / 4), { lift: 0.036, tilt: 0.3, dir: Math.PI / 4, delay: 0.05, out: 0.004 });
+  chips.float(chips.flat(25, 0.298, 0.2), { lift: 0.03, tilt: 0.42, dir: -0.6, delay: 0.18 });
+  chips.float(chips.flat(1, 0.372, 0.172), { lift: 0.025, tilt: 0.36, dir: 4.1, delay: 0.4 });
   const pile = new T.Group();
   pile.userData.object = "chips"; // for the homepage's object map
   scene.add(pile);

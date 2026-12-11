@@ -10,6 +10,8 @@ import { violin } from "./scene/violin.js";
 import { poker } from "./scene/poker.js";
 import { notebook } from "./scene/notebook.js";
 import { cables } from "./scene/cables.js";
+import { speaker } from "./scene/speaker.js";
+import { keyboard } from "./scene/keyboard.js";
 
 // ---------------------------------------------------------------- the desk
 
@@ -92,63 +94,8 @@ function laptop(scene) {
   mesh(new T.PlaneGeometry(0.29, 0.185), screen, lid, V(0, 0.105, 0.0005)).userData.screen = "laptop";
   g.position.set(0.6, 0, 0.16);
   g.rotation.y = -0.55;
+  g.userData.object = "laptop"; // for the homepage's object map
   scene.add(g);
-}
-
-function keyboard(scene) {
-  const g = new T.Group();
-  mesh(new RoundedBoxGeometry(0.36, 0.02, 0.125, 2, 0.006), physical(0x2a2c30, 0.45), g, V(0, TOP + 0.01, 0));
-  const groups = { cream: [], grey: [], accent: [] };
-  const cap = (x, z, w, kind) => {
-    const geo = new RoundedBoxGeometry(w, 0.009, 0.0175, 1, 0.003);
-    geo.translate(x, TOP + 0.024, z);
-    groups[kind].push(geo);
-  };
-  const pitch = 0.022;
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 14; col++) {
-      const kind = row === 0 && col === 0 ? "accent" : col === 0 || col === 13 ? "grey" : "cream";
-      cap(-0.143 + col * pitch, -0.045 + row * pitch, 0.0175, kind);
-    }
-  }
-  cap(-0.143, -0.045 + 4 * pitch, 0.04, "grey");
-  cap(0.0, -0.045 + 4 * pitch, 0.14, "cream");
-  cap(0.143, -0.045 + 4 * pitch, 0.04, "grey");
-  const mats = { cream: physical(0xe3ddd0, 0.5), grey: physical(0x6d7178, 0.5), accent: physical(0xd2633a, 0.45) };
-  for (const k in groups) mesh(mergeGeometries(groups[k]), mats[k], g);
-  // pushed back toward the monitor: the violin lies in front of it
-  g.position.set(0.0, 0, 0.085);
-  g.rotation.y = 0.04;
-  scene.add(g);
-}
-
-// Returns its group; userData.drive lists the parts that move when it plays
-// (the woofer's cone and dust cap), each with its z at rest.
-function speaker(scene, x, z, rotY) {
-  const g = new T.Group();
-  const oak = physical(0xffffff, 0.5, { map: woodTexture("#a8784a", "#5a3a1e", 9, 90) });
-  const baffle = physical(0x141416, 0.7);
-  const W = 0.14, H = 0.23, D = 0.17;
-  mesh(new RoundedBoxGeometry(W, H, D, 2, 0.006), oak, g, V(0, TOP + H / 2, 0));
-  mesh(new T.PlaneGeometry(W - 0.012, H - 0.012), baffle, g, V(0, TOP + H / 2, D / 2 + 0.0005));
-  // woofer: surround, cone, dust cap
-  const wy = TOP + 0.075, fz = D / 2 + 0.001;
-  mesh(new T.TorusGeometry(0.047, 0.006, 10, 40), physical(0x1d1e21, 0.8), g, V(0, wy, fz));
-  const cone = new T.LatheGeometry([new T.Vector2(0.044, 0), new T.Vector2(0.016, -0.018), new T.Vector2(0.0, -0.016)], 40);
-  cone.rotateX(Math.PI / 2);
-  const drive = [
-    mesh(cone, physical(0x2b2c2f, 0.6), g, V(0, wy, fz)),
-    mesh(new T.SphereGeometry(0.016, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), physical(0x3a3b3f, 0.4), g, V(0, wy, fz - 0.016), [Math.PI / 2, 0, 0]),
-  ];
-  g.userData.drive = drive.map((m) => [m, m.position.z]);
-  // tweeter
-  mesh(new T.TorusGeometry(0.02, 0.004, 8, 30), physical(0x101012, 0.5), g, V(0, TOP + 0.178, fz));
-  mesh(new T.SphereGeometry(0.014, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), physical(0xb7b9bd, 0.25, { metalness: 1 }), g, V(0, TOP + 0.178, fz), [Math.PI / 2, 0, 0]);
-  g.position.set(x, 0, z);
-  g.rotation.y = rotY;
-  g.userData.object = "speakers";
-  scene.add(g);
-  return g;
 }
 
 // ---------------------------------------------------------------- scene
@@ -175,34 +122,45 @@ export async function buildDesk() {
   desk(setup);
   monitor(setup);
   laptop(setup);
-  keyboard(setup);
-  const speakers = [speaker(setup, -0.48, -0.2, 0.22), speaker(setup, 0.36, -0.22, -0.22)];
+  // pushed back toward the monitor: the violin lies in front of it
+  keyboard(setup, [0.0, 0.03, 0.04]);
+  const speakers = [speaker(setup, -0.5, -0.21, 0.22), speaker(setup, 0.375, -0.235, -0.22)];
   // the notebook lies open in the lamp's pool, in front of the left speaker
-  const [light, fiddle, book] = await Promise.all([lamp(setup), violin(setup), notebook(setup, [-0.38, 0.15, 0.1])]);
+  const [light, strings, book] = await Promise.all([lamp(setup), violin(setup), notebook(setup, [-0.38, 0.15, 0.1])]);
+  const { fiddle, bow } = strings;
+  // one thing to the page: pointing at either lifts both
+  const both = new T.Group();
+  setup.add(both);
+  both.add(fiddle, bow);
+  both.userData.pieces = [fiddle, bow]; // for a crop that fits (tools/render-desk/clips.js)
+  bow.userData.object = "violin";
   const chips = poker(setup);
   cables(setup);
 
   // What moves when the homepage's visitor points at it. Each takes how far
   // along its motion it is (0 is at rest, as the main picture shows it) and
   // moves the scene there; tools/render-desk/clips.js renders the steps.
+  const bowAt = bow.position.clone(), bowTurn = bow.rotation.clone();
   const pose = {
-    // lifts off the desk, its scroll a little higher than its tail
+    // lifts off the desk, its scroll a little higher than its tail; the bow
+    // behind the keyboard rises too, tip first, rolling a little toward the camera
     violin(t) {
       fiddle.position.y = TOP + 0.03 * t;
       fiddle.rotation.z = 0.03 * t;
+      bow.position.y = bowAt.y + 0.022 * t;
+      bow.rotation.set(bowTurn.x - 0.22 * t, bowTurn.y, bowTurn.z + 0.018 * t);
     },
-    // each stack splits: its lowest chips stay, the rest rise apart
+    // every chip leaves the desk: the stacks open from the top, the loose ones lift
     chips: chips.pose,
-    // one page turning from the right side to the left (0…1)
+    // the book rises a little and its pages fan open (0…1)
     notebook: book.pose,
     // the woofers' cones, x meters out of their rest position
     cones(x) {
-      for (const s of speakers) for (const [m, z] of s.userData.drive) m.position.z = z + x;
+      for (const s of speakers) s.userData.drive(x);
     },
   };
   // the things themselves, for finding where each is in the picture
-  const parts = { violin: fiddle, chips: chips.pile, notebook: book.group, speakerLeft: speakers[0], speakerRight: speakers[1] };
-
+  const parts = { violin: both, chips: chips.pile, notebook: book.group, speakerLeft: speakers[0].userData.woofer, speakerRight: speakers[1].userData.woofer };
 
   // floor: nearly black and matte, so the lamp's spill fades instead of
   // drawing a bright pool

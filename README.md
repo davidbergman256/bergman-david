@@ -14,11 +14,12 @@ What each thing does (`assets/js/touch.js`):
 | Thing | Pointed at | Clicked |
 |---|---|---|
 | Monitor | brightens; the project names show beside it | goes to `/projects/` |
-| Notebook | its pages turn | goes to `/blog/` |
+| Laptop | brightens; the same project names show | goes to `/projects/` |
+| Notebook | rises a little, its pages fanning open | goes to `/blog/` |
 | Lamp | | off, and on again |
-| Speakers | their cones move | plays the song; again stops it |
-| Violin | lifts off the desk | |
-| Chips | their stacks split | |
+| Speakers | their cones move; the label shows beside the one pointed at | plays the song; again stops it |
+| Violin | lifts off the desk, and its bow with it | |
+| Chips | float up, the stacks opening from the top | |
 
 On a phone the first tap on a thing points at it and a second tap clicks it. Each thing with a click also has a label in `index.html`, a real link or button, so the keyboard reaches it. The project names beside the monitor are that list in `index.html`; keep it in step with `/projects/`.
 
@@ -77,6 +78,8 @@ To set it up, once:
    Paste the app's client ID and client secret when it asks, and allow the app on the Spotify page it opens. It stores the three secrets the workflow needs (`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`) in the GitHub repository through the `gh` command and starts "Song of the month" once. From then on it runs daily.
 
 If the workflow starts failing with "Spotify refused the refresh token", run step 2 again.
+
+The cones don't follow the song's sound. The player is Spotify's own frame, which gives a page no sound to listen to, and Spotify's terms for developers forbid analysing its recordings or timing pictures to them. So the cones play a bar of kicks of their own (`bass` in `assets/js/speakers.js`), kept in time with the player's clock, at the song's tempo when Deezer's catalogue knows it (the workflow looks it up and writes `bpm` into `assets/song.json`) and at 120 beats a minute when it doesn't.
 
 ## The 3D libraries
 

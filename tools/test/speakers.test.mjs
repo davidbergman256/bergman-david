@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { START, step, name, moving, label, usable } from "../../assets/js/speakers.js";
+import { START, step, name, moving, label, usable, bass, tempo, REACH } from "../../assets/js/speakers.js";
+import { CONES } from "../../assets/js/clips.js";
 
 const after = (...events) => events.reduce(step, START);
 const DECEMBER = new Date(2026, 11, 11), JANUARY = new Date(2027, 0, 1);
@@ -94,4 +95,68 @@ test("a file without a proper track id is no song", () => {
   assert.equal(usable({}, "localhost"), false);
   assert.equal(usable({ id: "not an id" }, "localhost"), false);
   assert.equal(usable({ id: "11dFghVXANMlKmJXsNCbNl/../x" }, "localhost"), false);
+});
+
+test("the cone's reach is the outermost frames the woofers were rendered at", () => {
+  assert.deepEqual(REACH, [CONES[0], CONES.at(-1)]);
+});
+
+test("a tempo is folded into 80…160; with none to go on it is 120", () => {
+  assert.equal(tempo(120), 120);
+  assert.equal(tempo(80), 80);
+  assert.equal(tempo(60), 120);
+  assert.equal(tempo(174), 87);
+  assert.equal(tempo(160), 80);
+  assert.equal(tempo(40), 80);
+  assert.equal(tempo(300), 150);
+  for (const none of [undefined, null, 0, -5, NaN, Infinity, "fast"]) assert.equal(tempo(none), 120);
+  for (let bpm = 20; bpm < 700; bpm += 7) assert.ok(tempo(bpm) >= 80 && tempo(bpm) < 160, String(bpm));
+});
+
+test("the bass stays within the cone's reach, at any tempo", () => {
+  for (const bpm of [undefined, 80, 97, 120, 150.3, 159]) {
+    for (let ms = 0; ms < 8000; ms += 3) {
+      const x = bass(ms, bpm);
+      assert.ok(x >= REACH[0] && x <= REACH[1], `${bpm} ${ms}: ${x}`);
+    }
+  }
+});
+
+test("a kick throws the cone out about 11 mm, fast, and it swings back in past rest", () => {
+  // the first kick of a bar at 120: out within 50 ms, in again by 130
+  let peak = 0, peakAt = 0, trough = 0;
+  for (let ms = 0; ms <= 130; ms++) {
+    const x = bass(ms, 120);
+    if (x > peak) [peak, peakAt] = [x, ms];
+    trough = Math.min(trough, x);
+  }
+  assert.ok(peak > 0.0095 && peak <= 0.012, String(peak));
+  assert.ok(peakAt > 10 && peakAt < 50, String(peakAt));
+  assert.ok(trough < -0.003 && trough > -0.006, String(trough));
+});
+
+test("the bar is not a metronome: one and three hit hardest, with a ghost before three", () => {
+  const beat = 500; // at 120
+  const hit = (from) => {
+    let top = -1;
+    for (let ms = from; ms < from + 60; ms++) top = Math.max(top, bass(ms, 120));
+    return top;
+  };
+  const [one, two, ghost, three, four] = [0, 1, 1.75, 2, 3].map((b) => hit(b * beat));
+  assert.ok(one > two && three > four && two > ghost, [one, two, ghost, three, four].join(" "));
+  assert.ok(ghost > 0.003, "the ghost kick is there");
+  assert.ok(Math.abs(one - three) < 0.002);
+});
+
+test("the bar repeats, and its length follows the tempo", () => {
+  for (const [bpm, bar] of [[120, 2000], [150, 1600], [60, 2000], [undefined, 2000]]) {
+    for (const ms of [0, 37, 410, 1234]) assert.ok(Math.abs(bass(ms, bpm) - bass(ms + bar, bpm)) < 1e-9, `${bpm} ${ms}`);
+  }
+  assert.ok(Math.abs(bass(40, 120) - bass(40 + 1600, 120)) > 0.0005);
+  assert.ok(Math.abs(bass(-1960, 120) - bass(40, 120)) < 1e-9, "time before the start counts too");
+});
+
+test("between kicks the cone has all but settled", () => {
+  // late in the fourth beat at 80, the slowest: only the slow swell is left
+  for (let ms = 2850; ms < 2990; ms += 5) assert.ok(Math.abs(bass(ms, 80)) < 0.002, String(ms));
 });

@@ -3,9 +3,9 @@
 // drawn in one flat grey and everything else black; object i of OBJECTS is
 // grey (i + 1) × GREY_STEP.
 
-export const OBJECTS = ["monitor", "lamp", "speakers", "violin", "chips", "notebook"];
+export const OBJECTS = ["monitor", "lamp", "speakers", "violin", "chips", "notebook", "laptop"];
 export const GREY_STEP = 32;
-export const OBJECTS_URL = "/assets/desk/objects.png?v=4";
+export const OBJECTS_URL = "/assets/desk/objects.png?v=5";
 
 // The object at (u, v) of the picture (0…1, from the top left), or the
 // nearest one within `radius` pixels of the map: the things on the desk are

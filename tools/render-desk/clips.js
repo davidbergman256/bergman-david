@@ -11,6 +11,7 @@
 // ?only=NAME,NAME  renders those clips alone and keeps the others' entries
 // ?pass=NAME  renders that pass alone and leaves the other passes' files
 // ?clearcoat=off  as in render.js; use it if the main render did
+// ?dry  logs where each clip would sit in the picture and renders nothing
 
 import * as T from "/assets/vendor/three-pt.js";
 import { buildDesk, makeCamera } from "/assets/js/desk.js";
@@ -70,11 +71,17 @@ function place(clip) {
   for (const value of [0, ...clip.values]) {
     pose[clip.pose](value);
     scene.updateMatrixWorld(true);
-    const box = new T.Box3().setFromObject(parts[clip.part]);
-    for (let i = 0; i < 8; i++) {
-      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
-      const x = (corner.x * 0.5 + 0.5) * FRAME.w, y = (0.5 - corner.y * 0.5) * FRAME.h;
-      x0 = Math.min(x0, x), x1 = Math.max(x1, x), y0 = Math.min(y0, y), y1 = Math.max(y1, y);
+    // a part made of things far apart (userData.pieces) is boxed thing by
+    // thing, and one that says where its edge is (userData.outline, its own
+    // points) by those: both give a tighter crop than one box round it all
+    for (const part of parts[clip.part].userData.pieces ?? [parts[clip.part]]) {
+      const outline = part.userData.outline, box = outline ? null : new T.Box3().setFromObject(part);
+      for (let i = 0; i < (outline ? outline.length : 8); i++) {
+        if (outline) corner.copy(outline[i]).applyMatrix4(part.matrixWorld).project(camera);
+        else corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
+        const x = (corner.x * 0.5 + 0.5) * FRAME.w, y = (0.5 - corner.y * 0.5) * FRAME.h;
+        x0 = Math.min(x0, x), x1 = Math.max(x1, x), y0 = Math.min(y0, y), y1 = Math.max(y1, y);
+      }
     }
   }
   pose[clip.pose](0);
@@ -89,6 +96,16 @@ camera.updateMatrixWorld(true);
 const t0 = performance.now();
 const seconds = () => ((performance.now() - t0) / 1000).toFixed(0);
 const index = params.has("only") ? ((await fetch("/assets/desk/clips.json", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null))?.clips ?? {}) : {};
+
+// ?dry only says where each clip would sit, and stops
+if (params.has("dry")) {
+  for (const name of names) {
+    const at = place(CLIPS[name]);
+    log(`${name}: ${at.w}×${at.h} at ${at.x},${at.y}, ${CLIPS[name].values.length} frames`);
+  }
+  document.title = "done";
+  await new Promise(() => {}); // render.sh closes the page
+}
 
 for (const name of names) {
   const clip = CLIPS[name];
