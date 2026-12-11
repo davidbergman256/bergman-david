@@ -716,11 +716,13 @@ export async function violin(scene) {
   // diagonally, scroll toward the back left, the body in the lamp's pool
   v.position.set(-0.2, TOP, 0.25);
   v.rotation.y = Math.PI - 0.3;
+  v.userData.object = "violin"; // for the homepage's object map
   scene.add(v);
 
   const b = makeBow();
   // behind it and parallel, hair toward the violin
   b.position.set(-0.04, TOP, 0.08);
   b.rotation.y = Math.PI - 0.27;
+  b.userData.object = "violin";
   scene.add(b);
 }

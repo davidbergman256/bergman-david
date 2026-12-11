@@ -35,6 +35,7 @@ export async function lamp(scene) {
   const yaw = Math.atan2(hit.x, hit.z) - Math.atan2(AIM.x - MOUNT.x, AIM.z - MOUNT.z);
   model.rotation.y = -yaw;
   model.position.copy(MOUNT);
+  model.userData.object = "lamp"; // for the homepage's object map
   scene.add(model);
   model.updateMatrix();
 

@@ -37,6 +37,7 @@ function monitor(scene) {
   const screen = new T.MeshStandardMaterial({ color: 0x000000, roughness: 0.15, emissive: 0xffffff, emissiveMap: monitorTexture(), emissiveIntensity: GLOW.monitor });
   mesh(new T.PlaneGeometry(0.604, 0.342), screen, panel, V(0, 0.004, 0.0115)).userData.screen = "monitor";
   g.position.set(-0.05, 0, -0.2);
+  g.userData.object = "monitor"; // for the homepage's object map (tools/render-desk/objects.js)
   scene.add(g);
 }
 
@@ -138,6 +139,7 @@ function speaker(scene, x, z, rotY) {
   mesh(new T.SphereGeometry(0.014, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), physical(0xb7b9bd, 0.25, { metalness: 1 }), g, V(0, TOP + 0.178, fz), [Math.PI / 2, 0, 0]);
   g.position.set(x, 0, z);
   g.rotation.y = rotY;
+  g.userData.object = "speakers";
   scene.add(g);
 }
 

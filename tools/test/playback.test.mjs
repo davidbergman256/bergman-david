@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  CHECKPOINTS, RATE, frameUrl, format, effectiveSamples, weightFor, frameAt, advance,
+  CHECKPOINTS, RATE, format, effectiveSamples, weightFor, frameAt, advance,
 } from "../../assets/js/playback.js";
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
@@ -11,11 +11,6 @@ test("checkpoints are 1, 2, 4 … 4096", () => {
   assert.equal(CHECKPOINTS[0], 1);
   assert.equal(CHECKPOINTS.at(-1), 4096);
   assert.equal(RATE, 30);
-});
-
-test("frame urls are zero padded", () => {
-  assert.match(frameUrl(1), /^\/assets\/desk\/0001\.webp/);
-  assert.match(frameUrl(4096), /^\/assets\/desk\/4096\.webp/);
 });
 
 test("a crossfade's effective samples run from n to 2n", () => {

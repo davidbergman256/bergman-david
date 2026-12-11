@@ -12,11 +12,6 @@
 export const CHECKPOINTS = Array.from({ length: 13 }, (_, i) => 2 ** i);
 export const RATE = 30; // samples per second
 const LAST = CHECKPOINTS.at(-1);
-const VERSION = 1; // bump after re-rendering the frames
-
-export function frameUrl(n) {
-  return `/assets/desk/${String(n).padStart(4, "0")}.webp?v=${VERSION}`;
-}
 
 // Monte Carlo noise falls as 1/√n, so the picture is 1 - 0.1/√n resolved:
 // 90% at one sample, 99% at a hundred, 99.9% at ten thousand.
