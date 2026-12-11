@@ -1,0 +1,48 @@
+# Once a day: ask Spotify for David's most played track of the last four
+# weeks and, if it changed, commit it to assets/song.json, which the
+# homepage's speakers play. Does nothing until the three secrets exist
+# (see "The song" in the README).
+
+name: Song of the month
+
+on:
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: song
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ask Spotify
+        run: node tools/song/update.mjs
+        env:
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
+          SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
+          SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
+      - name: Commit the song if it changed
+        id: commit
+        run: |
+          if git diff --quiet -- assets/song.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the song of the month" -- assets/song.json
+          git push
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+      # A push made by a workflow doesn't start a GitHub Pages build by
+      # itself, so ask for one.
+      - name: Rebuild the site
+        if: steps.commit.outputs.pushed == 'true'
+        run: gh api --method POST "/repos/${{ github.repository }}/pages/builds"
+        env:
+          GH_TOKEN: ${{ github.token }}

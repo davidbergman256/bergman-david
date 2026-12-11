@@ -33,7 +33,13 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 
-const { scene, light } = await buildDesk();
+const { scene, light, pose } = await buildDesk();
+// ?pose=violin:1,chips:0.5,notebook:0.4,cones:0.009 moves things along their
+// motion (see pose in desk.js), to look at one step of it
+for (const kv of (params.get("pose") ?? "").split(",").filter(Boolean)) {
+  const [k, v] = kv.split(":");
+  pose[k]?.(+v);
+}
 scene.traverse((o) => {
   if (!o.isMesh) return;
   if (o.material.isFogVolumeMaterial) o.visible = false; // the haze only means something path traced

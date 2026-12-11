@@ -353,9 +353,11 @@ class Chips {
     this.templates = chipTemplates();
     this.faces = [];
     this.sides = [];
+    this.lifts = []; // per chip: how far it rises when the stacks split, in meters
   }
   // A chip at (x, y, z) desk-local, y its center; tilt is a quaternion.
-  add(value, x, y, z, turn = this.r() * Math.PI * 2, tilt = null) {
+  add(value, x, y, z, turn = this.r() * Math.PI * 2, tilt = null, lift = 0) {
+    this.lifts.push(lift);
     const r = this.r;
     const q = new T.Quaternion().setFromAxisAngle(V(0, 1, 0), turn);
     if (tilt) q.premultiply(tilt);
@@ -390,7 +392,10 @@ class Chips {
         oz += Math.sin(dir) * lean + (r() - 0.5) * jitter;
       }
       const tilt = new T.Quaternion().setFromEuler(new T.Euler((r() - 0.5) * 0.006, 0, (r() - 0.5) * 0.006));
-      this.add(v, x + ox, TOP + H / 2 + i * H, z + oz, undefined, tilt);
+      // split: the lowest third stays on the desk; above it a gap opens,
+      // and each chip hangs a little further from the one below
+      const j = i - Math.ceil(values.length * 0.35) + 1;
+      this.add(v, x + ox, TOP + H / 2 + i * H, z + oz, undefined, tilt, j > 0 ? 0.006 + 0.006 * j : 0);
     });
   }
   // A chip flat on the desk.
@@ -427,8 +432,22 @@ class Chips {
     const faces = mergeGeometries(this.faces), sides = mergeGeometries(this.sides);
     faces.clearGroups();
     sides.clearGroups();
-    mesh(faces, physical(0xffffff, 1, { map: f.map, roughnessMap: f.rough, ...common }), parent);
-    mesh(sides, physical(0xffffff, 1, { map: e.map, roughnessMap: e.rough, ...common }), parent);
+    this.rest = [faces, sides];
+    this.meshes = [
+      mesh(faces, physical(0xffffff, 1, { map: f.map, roughnessMap: f.rough, ...common }), parent),
+      mesh(sides, physical(0xffffff, 1, { map: e.map, roughnessMap: e.rough, ...common }), parent),
+    ];
+  }
+  // The stacks split by t (0: as built, 1: fully apart).
+  pose(t) {
+    [this.faces, this.sides].forEach((list, k) => {
+      const m = this.meshes[k];
+      if (m.geometry !== this.rest[k]) m.geometry.dispose();
+      if (!t) return void (m.geometry = this.rest[k]);
+      const g = mergeGeometries(list.map((geo, i) => (this.lifts[i] ? geo.clone().translate(0, this.lifts[i] * t, 0) : geo)));
+      g.clearGroups();
+      m.geometry = g;
+    });
   }
 }
 
@@ -827,6 +846,7 @@ const PIVOT = V(0.305, 0, 0.208);
 const SPOT = V(-0.31, 0, -0.115);
 const TURN = Math.PI;
 
+// Returns the chips' group and the function that splits their stacks.
 export function poker(parent) {
   const scene = new T.Group();
   scene.rotation.y = TURN;
@@ -854,4 +874,5 @@ export function poker(parent) {
   scene.add(pile);
   chips.build(pile);
   cards(scene);
+  return { pile, pose: (t) => chips.pose(t) };
 }

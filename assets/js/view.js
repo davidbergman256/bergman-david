@@ -1,10 +1,13 @@
 // Draws the homepage's picture: the light passes of two checkpoints, added
 // up (light.js), crossfaded, tone mapped, and shifted by depth as the cursor
 // moves (parallax.js). One quad and seven textures, redrawn only when
-// something changes: no real load on any GPU.
+// something changes: no real load on any GPU. Over it go the clips: the
+// parts of the picture where something is moving (clips.js), each one more
+// quad, faded out toward its edges.
 
-import { PASSES, GLSL } from "./light.js?v=34";
-import { DEPTH, disparity, offsetFor, sourceUV, EASE } from "./parallax.js?v=34";
+import { PASSES, GLSL } from "./light.js?v=35";
+import { DEPTH, disparity, offsetFor, sourceUV, EASE } from "./parallax.js?v=35";
+import { FRAME } from "./clips.js?v=35";
 
 const VERTEX = `
 attribute vec2 corner;
@@ -40,6 +43,41 @@ void main() {
   vec3 light = mix( lit( loLamp, loMonitor, loRest, from ), lit( hiLamp, hiMonitor, hiRest, from ), w );
   gl_FragColor = vec4( toSRGB( agx( light ) ), 1.0 );
 }`;
+
+// A clip over the picture. It goes through the same shift by depth, then
+// shows its part of the picture from two of the clip's frames, mixed. `place`
+// is the crop in the picture and `cellA`, `cellB` the two frames in the
+// clip's own picture, each as x, y of the bottom left and the size; `fade`
+// is how far in from the crop's edge it reaches full strength, as a share of
+// the crop.
+const CLIP_FRAGMENT = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform sampler2D cLamp, cMonitor, cRest, depth;
+uniform float focus, lamp, monitor, blend, alpha;
+uniform vec2 offset, fade;
+uniform vec4 place, cellA, cellB;
+varying vec2 uv;
+${GLSL}
+vec3 lit( vec2 p ) {
+  return lamp * decodeLight( texture2D( cLamp, p ).rgb )
+    + monitor * decodeLight( texture2D( cMonitor, p ).rgb )
+    + decodeLight( texture2D( cRest, p ).rgb );
+}
+void main() {
+  vec2 from = uv;
+  for (int i = 0; i < 4; i++) from = uv - offset * (texture2D(depth, from).r - focus);
+  vec2 q = (from - place.xy) / place.zw;
+  if (q.x <= 0.0 || q.y <= 0.0 || q.x >= 1.0 || q.y >= 1.0) discard;
+  vec2 edge = min(q, 1.0 - q) / fade;
+  vec3 light = mix( lit( cellA.xy + q * cellA.zw ), lit( cellB.xy + q * cellB.zw ), blend );
+  gl_FragColor = vec4( toSRGB( agx( light ) ), alpha * smoothstep( 0.0, 1.0, min( edge.x, edge.y ) ) );
+}`;
+// The outer pixels of a crop (of the picture's 1920) over which it fades in.
+const FEATHER = 28;
 
 const SAMPLERS = ["loLamp", "loMonitor", "loRest", "hiLamp", "hiMonitor", "hiRest", "depth"];
 const DEPTH_UNIT = 6;
@@ -77,18 +115,21 @@ export async function createView(canvas) {
     gl.compileShader(s);
     return s;
   };
-  const program = gl.createProgram();
-  gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX));
-  gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAGMENT));
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
+  const link = (fragment) => {
+    const p = gl.createProgram();
+    gl.attachShader(p, shader(gl.VERTEX_SHADER, VERTEX));
+    gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fragment));
+    gl.bindAttribLocation(p, 0, "corner"); // the one quad serves both programs
+    gl.linkProgram(p);
+    return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null;
+  };
+  const program = link(FRAGMENT), clipProgram = link(CLIP_FRAGMENT);
+  if (!program) return null;
 
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-  const corner = gl.getAttribLocation(program, "corner");
-  gl.enableVertexAttribArray(corner);
-  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   // the pictures are data, not colours: no colour-space conversion on upload
@@ -110,11 +151,56 @@ export async function createView(canvas) {
   const u = Object.fromEntries(
     [...SAMPLERS, "w", "focus", "lamp", "monitor", "offset"].map((name) => [name, gl.getUniformLocation(program, name)]),
   );
+  gl.useProgram(program);
   SAMPLERS.forEach((name, unit) => gl.uniform1i(u[name], unit));
   const depthTexture = texture(depthImage);
   gl.activeTexture(gl.TEXTURE0 + DEPTH_UNIT);
   gl.bindTexture(gl.TEXTURE_2D, depthTexture);
   gl.uniform1f(u.focus, disparity(DEPTH.focus));
+
+  // The clips' program: its three pictures go on units 0–2, where the main
+  // picture's lower checkpoint otherwise sits (bind() puts that back).
+  const cu = clipProgram
+    ? Object.fromEntries(
+        ["cLamp", "cMonitor", "cRest", "depth", "focus", "lamp", "monitor", "blend", "alpha", "offset", "fade", "place", "cellA", "cellB"].map((name) => [name, gl.getUniformLocation(clipProgram, name)]),
+      )
+    : null;
+  if (cu) {
+    gl.useProgram(clipProgram);
+    ["cLamp", "cMonitor", "cRest"].forEach((name, unit) => gl.uniform1i(cu[name], unit));
+    gl.uniform1i(cu.depth, DEPTH_UNIT);
+    gl.uniform1f(cu.focus, disparity(DEPTH.focus));
+    gl.useProgram(program);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  }
+  const clipTextures = new Map(); // clip name -> [lamp, monitor, rest]
+  let overlays = [];
+  // A frame's cell in a clip's picture, bottom left and size, y up.
+  const cell = (c, i) => [(i % c.cols) / c.cols, 1 - (Math.floor(i / c.cols) + 1) / c.rows, 1 / c.cols, 1 / c.rows];
+  function drawClips(ox, oy) {
+    gl.useProgram(clipProgram);
+    gl.enable(gl.BLEND);
+    gl.uniform1f(cu.lamp, gains.lamp);
+    gl.uniform1f(cu.monitor, gains.monitor);
+    gl.uniform2f(cu.offset, ox, -oy);
+    for (const c of overlays) {
+      if (!clipTextures.has(c.name)) clipTextures.set(c.name, PASSES.map((pass) => texture(c.images[pass])));
+      clipTextures.get(c.name).forEach((t, unit) => {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+      });
+      gl.uniform4f(cu.place, c.x / FRAME.w, 1 - (c.y + c.h) / FRAME.h, c.w / FRAME.w, c.h / FRAME.h);
+      gl.uniform4fv(cu.cellA, cell(c, c.a));
+      gl.uniform4fv(cu.cellB, cell(c, c.b));
+      gl.uniform2f(cu.fade, FEATHER / c.w, FEATHER / c.h);
+      gl.uniform1f(cu.blend, c.mix);
+      gl.uniform1f(cu.alpha, c.alpha);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    gl.disable(gl.BLEND);
+    gl.useProgram(program);
+    bound = ""; // units 0–2 now hold a clip
+  }
 
   // A checkpoint's three textures, made when it is first shown and dropped
   // once it is neither lo nor hi.
@@ -166,6 +252,7 @@ export async function createView(canvas) {
     const [ox, oy] = offsetFor(shown);
     gl.uniform2f(u.offset, ox, -oy); // the shader's v runs up, the picture's down
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (cu && overlays.length) drawClips(ox, oy);
     // the first time a real frame is on the canvas, it can take over
     if (!drawn) {
       drawn = true;
@@ -210,6 +297,15 @@ export async function createView(canvas) {
     light({ lamp, monitor }) {
       gains.lamp = lamp;
       gains.monitor = monitor;
+      request();
+    },
+    // The clips to draw over the picture, each { name, images: { lamp,
+    // monitor, rest }, x, y, w, h (its place, in FRAME's pixels), cols, rows,
+    // a, b, mix, alpha (see frameOf in clips.js) }. A clip's pictures are
+    // read the first time it is drawn and kept.
+    clips(list) {
+      if (!list.length && !overlays.length) return;
+      overlays = list;
       request();
     },
     // The point of the picture (0…1 from its top left) now drawn under a

@@ -122,9 +122,9 @@ function keyboard(scene) {
   scene.add(g);
 }
 
-// push: how far the woofer's cone stands out of its rest position, in meters
-// (for the frames of it playing).
-function speaker(scene, x, z, rotY, push = 0) {
+// Returns its group; userData.drive lists the parts that move when it plays
+// (the woofer's cone and dust cap), each with its z at rest.
+function speaker(scene, x, z, rotY) {
   const g = new T.Group();
   const oak = physical(0xffffff, 0.5, { map: woodTexture("#a8784a", "#5a3a1e", 9, 90) });
   const baffle = physical(0x141416, 0.7);
@@ -136,8 +136,11 @@ function speaker(scene, x, z, rotY, push = 0) {
   mesh(new T.TorusGeometry(0.047, 0.006, 10, 40), physical(0x1d1e21, 0.8), g, V(0, wy, fz));
   const cone = new T.LatheGeometry([new T.Vector2(0.044, 0), new T.Vector2(0.016, -0.018), new T.Vector2(0.0, -0.016)], 40);
   cone.rotateX(Math.PI / 2);
-  mesh(cone, physical(0x2b2c2f, 0.6), g, V(0, wy, fz + push));
-  mesh(new T.SphereGeometry(0.016, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), physical(0x3a3b3f, 0.4), g, V(0, wy, fz - 0.016 + push), [Math.PI / 2, 0, 0]);
+  const drive = [
+    mesh(cone, physical(0x2b2c2f, 0.6), g, V(0, wy, fz)),
+    mesh(new T.SphereGeometry(0.016, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), physical(0x3a3b3f, 0.4), g, V(0, wy, fz - 0.016), [Math.PI / 2, 0, 0]),
+  ];
+  g.userData.drive = drive.map((m) => [m, m.position.z]);
   // tweeter
   mesh(new T.TorusGeometry(0.02, 0.004, 8, 30), physical(0x101012, 0.5), g, V(0, TOP + 0.178, fz));
   mesh(new T.SphereGeometry(0.014, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), physical(0xb7b9bd, 0.25, { metalness: 1 }), g, V(0, TOP + 0.178, fz), [Math.PI / 2, 0, 0]);
@@ -145,6 +148,7 @@ function speaker(scene, x, z, rotY, push = 0) {
   g.rotation.y = rotY;
   g.userData.object = "speakers";
   scene.add(g);
+  return g;
 }
 
 // ---------------------------------------------------------------- scene
@@ -172,12 +176,33 @@ export async function buildDesk() {
   monitor(setup);
   laptop(setup);
   keyboard(setup);
-  speaker(setup, -0.48, -0.2, 0.22);
-  speaker(setup, 0.36, -0.22, -0.22);
+  const speakers = [speaker(setup, -0.48, -0.2, 0.22), speaker(setup, 0.36, -0.22, -0.22)];
   // the notebook lies open in the lamp's pool, in front of the left speaker
-  const [light] = await Promise.all([lamp(setup), violin(setup), notebook(setup, [-0.38, 0.15, 0.1])]);
-  poker(setup);
+  const [light, fiddle, book] = await Promise.all([lamp(setup), violin(setup), notebook(setup, [-0.38, 0.15, 0.1])]);
+  const chips = poker(setup);
   cables(setup);
+
+  // What moves when the homepage's visitor points at it. Each takes how far
+  // along its motion it is (0 is at rest, as the main picture shows it) and
+  // moves the scene there; tools/render-desk/clips.js renders the steps.
+  const pose = {
+    // lifts off the desk, its scroll a little higher than its tail
+    violin(t) {
+      fiddle.position.y = TOP + 0.03 * t;
+      fiddle.rotation.z = 0.03 * t;
+    },
+    // each stack splits: its lowest chips stay, the rest rise apart
+    chips: chips.pose,
+    // one page turning from the right side to the left (0…1)
+    notebook: book.pose,
+    // the woofers' cones, x meters out of their rest position
+    cones(x) {
+      for (const s of speakers) for (const [m, z] of s.userData.drive) m.position.z = z + x;
+    },
+  };
+  // the things themselves, for finding where each is in the picture
+  const parts = { violin: fiddle, chips: chips.pile, notebook: book.group, speakerLeft: speakers[0], speakerRight: speakers[1] };
+
 
   // floor: nearly black and matte, so the lamp's spill fades instead of
   // drawing a bright pool
@@ -186,7 +211,7 @@ export async function buildDesk() {
   const fog = new T.FogVolumeMaterial({ color: 0xffffff });
   fog.density = 0.004;
   mesh(new T.BoxGeometry(6, 2.2, 6), fog, scene, V(0, 1.1, 0));
-  return { scene, light };
+  return { scene, light, pose, parts };
 }
 
 // Keep the whole scene in frame on tall screens by widening the vertical

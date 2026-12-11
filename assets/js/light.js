@@ -19,7 +19,7 @@
 // here and the shader source (GLSL) are written from the same constants.
 
 export const PASSES = ["lamp", "monitor", "rest"];
-const VERSION = 3; // bump after re-rendering the frames
+const VERSION = 4; // bump after re-rendering the frames or the clips
 // The last checkpoint the saved frames go to (see CHECKPOINTS in playback.js).
 export const RENDERED_TO = 256;
 
@@ -27,6 +27,10 @@ export function passUrl(pass, n) {
   return `/assets/desk/${pass}-${String(n).padStart(4, "0")}.webp?v=${VERSION}`;
 }
 export const STILL_URL = `/assets/desk/still.webp?v=${VERSION}`;
+// The clips (clips.js): where each sits in the picture, and a clip's
+// pictures, one per pass.
+export const CLIPS_URL = `/assets/desk/clips.json?v=${VERSION}`;
+export const clipUrl = (name, pass) => `/assets/desk/clip-${name}-${pass}.webp?v=${VERSION}`;
 
 // log2 of linear light at codes 0 and 255. AgX itself spans -12.47 to 4.03.
 export const EV = { min: -13, max: 4.1 };

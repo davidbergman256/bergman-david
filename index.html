@@ -7,7 +7,7 @@
     <meta name="description" content="David Bergman." />
     <link rel="canonical" href="https://bergmandavid.com/" />
     <meta property="og:title" content="David Bergman" />
-    <meta property="og:description" content="there is no last nine." />
+    <meta property="og:description" content="David Bergman." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://bergmandavid.com/" />
     <meta property="og:image" content="https://bergmandavid.com/assets/og.png" />
@@ -16,11 +16,11 @@
     <meta name="theme-color" content="#050506" />
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/assets/fonts/mozilla-text.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" as="image" href="/assets/desk/lamp-0001.webp?v=3" />
-    <link rel="preload" as="image" href="/assets/desk/monitor-0001.webp?v=3" />
-    <link rel="preload" as="image" href="/assets/desk/rest-0001.webp?v=3" />
-    <link rel="stylesheet" href="/assets/css/site.css?v=34" />
-    <script type="module" src="/assets/js/home.js?v=34"></script>
+    <link rel="preload" as="image" href="/assets/desk/lamp-0001.webp?v=4" />
+    <link rel="preload" as="image" href="/assets/desk/monitor-0001.webp?v=4" />
+    <link rel="preload" as="image" href="/assets/desk/rest-0001.webp?v=4" />
+    <link rel="stylesheet" href="/assets/css/site.css?v=35" />
+    <script type="module" src="/assets/js/home.js?v=35"></script>
     <noscript><style>.nines::before { content: "99.37%"; }</style></noscript>
   </head>
   <body>
@@ -32,11 +32,30 @@
       </nav>
     </header>
 
-    <div class="scene" data-scene role="img" aria-label="A desk in the dark under one lamp: a monitor, a laptop, speakers, a keyboard, a violin, poker chips and cards.">
+    <div class="scene" data-scene>
       <img data-still alt="" />
-      <canvas data-view aria-hidden="true"></canvas>
-      <noscript><img src="/assets/desk/still.webp?v=3" alt="" /></noscript>
+      <canvas data-view role="img" aria-label="A desk in the dark under one lamp: a monitor, a laptop, speakers, a keyboard, an open notebook, a violin, poker chips and cards."></canvas>
+      <noscript><img src="/assets/desk/still.webp?v=4" alt="A desk in the dark under one lamp." /></noscript>
+
+      <!-- What a click on each thing does, as real links and buttons. Each
+           shows while its thing is pointed at (touch.js) or has the focus.
+           Placed in percent of the picture. -->
+      <div class="labels">
+        <div class="label" data-for="monitor" style="left: 51.6%; top: 11.5%">
+          <a href="/projects/">projects</a>
+          <ul>
+            <li><a href="https://github.com/davidbergman256/agent-glance">agent-glance</a></li>
+            <li><a href="https://github.com/davidbergman256/booktr">booktr</a></li>
+            <li><a href="https://sociolaunch.com/">sociolaunch</a></li>
+            <li><a href="https://globalink1.vercel.app/">globalink</a></li>
+          </ul>
+        </div>
+        <a class="label" data-for="notebook" href="/blog/" style="left: 33%; top: 58.5%">blog</a>
+        <button class="label" data-for="lamp" type="button" style="left: 13%; top: 21.5%">lamp off</button>
+        <button class="label left" data-for="speakers" type="button" style="left: 22.6%; top: 38%" hidden></button>
+      </div>
     </div>
+    <div class="player" data-player hidden></div>
 
     <footer class="foot">
       <span class="nines" data-nines aria-hidden="true"></span>

@@ -1,4 +1,4 @@
-// An open A5 notebook, handwritten, with a pen left on it. What is written
+// An open A5 notebook, handwritten, with a pen in front of it. What is written
 // in it is the blog's latest post: its title and how it begins, read from
 // the post's own file when the scene is built (so a re-render picks up a
 // new post once POST points at it).
@@ -16,6 +16,7 @@ const HAND = '"Bradley Hand", "Noteworthy", cursive';
 const PAGE_W = 0.146, PAGE_D = 0.206; // one page, a little inside the cover
 const COVER = 0.004; // the cover's thickness under the pages
 const GUTTER = 0.002; // each page starts this far from the spine
+const LEFT = 0.0085, RIGHT = 0.0055; // how thick the block of pages is on each side
 
 // How high a block of pages stands `d` from the spine: flat at its
 // thickness, dipping into the spine.
@@ -130,6 +131,30 @@ function half(g, side, thick, paper, edge) {
   mesh(sheet, paper, g);
 }
 
+// A page partway through turning from the right side to the left: a (0…1)
+// of the way over. Two sheets back to back, since each side shows its own
+// writing: the top one what the right page shows, the under one what the
+// left page shows, so the turn starts and ends on the book as it lies.
+// The free edge trails behind the spine, as paper does.
+function leaf(a, top) {
+  const N = 24, turn = a * Math.PI;
+  const sheet = new T.PlaneGeometry(PAGE_W, PAGE_D, N, 1);
+  sheet.rotateX(-Math.PI / 2);
+  const p = sheet.attributes.position, uv = sheet.attributes.uv;
+  const c = Math.cos(turn);
+  for (let i = 0; i < p.count; i++) {
+    const d = p.getX(i) + PAGE_W / 2; // from the spine
+    const at = turn - 0.5 * Math.sin(turn) * (d / PAGE_W) ** 2;
+    // lies on the right block at the start, on the left block at the end
+    const bed = rise(RIGHT, d) * Math.max(0, c) ** 2 + rise(LEFT, d) * Math.max(0, -c) ** 2;
+    p.setX(i, (GUTTER + d) * Math.cos(at));
+    p.setY(i, COVER + bed + d * Math.sin(at) + (top ? 0.0008 : 0.0005));
+    uv.setX(i, top ? 0.5 + d / PAGE_W / 2 : (0.5 * (PAGE_W - d)) / PAGE_W);
+  }
+  sheet.computeVertexNormals();
+  return sheet;
+}
+
 function pen(g) {
   const p = new T.Group();
   const barrel = physical(0x15171c, 0.35), steel = physical(0xb9bcc2, 0.3, { metalness: 1 });
@@ -140,25 +165,39 @@ function pen(g) {
   tip.rotateZ(-Math.PI / 2);
   mesh(tip, steel, p, V(0.132, y, 0));
   mesh(new RoundedBoxGeometry(0.04, 0.0012, 0.0022, 1, 0.0005), steel, p, V(0.024, y + R + 0.0004, 0));
-  // left lying across the right page
-  p.position.set(0.045, COVER + 0.0057, 0.055);
-  p.rotation.y = 0.9;
+  // on the desk in front of the book, clear of the page that turns
+  p.position.set(-0.05, 0, PAGE_D / 2 + 0.03);
+  p.rotation.y = 0.07;
   g.add(p);
 }
 
 // at: where its spine's middle sits on the desk, [x, z, turn about y].
+// Returns its group and pose(a): a page a (0…1) of the way through turning;
+// 0 is the book as it lies, with no page in the air.
 export async function notebook(scene, at) {
   const g = new T.Group();
-  const paper = physical(0xffffff, 0.92, { map: pagesTexture(await post()) });
+  const pages = pagesTexture(await post());
+  const paper = physical(0xffffff, 0.92, { map: pages });
   const edge = physical(0xe6dfcf, 0.9);
   const cloth = physical(0x1b2434, 0.7);
   mesh(new RoundedBoxGeometry(2 * (PAGE_W + GUTTER) + 0.008, COVER, PAGE_D + 0.008, 2, 0.0015), cloth, g, V(0, COVER / 2, 0));
-  half(g, -1, 0.0085, paper, edge); // more pages already turned than still to come
-  half(g, 1, 0.0055, paper, edge);
+  half(g, -1, LEFT, paper, edge); // more pages already turned than still to come
+  half(g, 1, RIGHT, paper, edge);
   pen(g);
   g.position.set(at[0], TOP, at[1]);
   g.rotation.y = at[2];
   g.userData.object = "notebook"; // for the homepage's object map
   scene.add(g);
-  return g;
+
+  const sheets = [true, false].map((top) => new T.Mesh(new T.BufferGeometry(), physical(0xffffff, 0.92, { map: pages, side: T.DoubleSide })));
+  const pose = (a) => {
+    sheets.forEach((m, i) => {
+      m.geometry.dispose();
+      if (a > 0 && a < 1) {
+        m.geometry = leaf(a, i === 0);
+        g.add(m);
+      } else g.remove(m);
+    });
+  };
+  return { group: g, pose };
 }
