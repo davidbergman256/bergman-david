@@ -1,0 +1,218 @@
+# The desk you can touch
+
+## Why
+
+The homepage is a pre-rendered, path-traced desk that converges while a counter
+climbs. It is static, and David finds it dead: nothing responds, and the only
+words on it were a line he now hates. He wants every object on the desk to do
+something, with the projects and the blog reachable through the desk itself.
+
+This doc covers the interactive desk. The projects page ("the real thing, not
+a paragraph") is a separate design that follows this one.
+
+## Goals
+
+- Each object on the desk responds to the pointer, as listed under
+  "What each object does".
+- The monitor leads to the projects, the notebook leads to the blog.
+- The picture stays path traced and stays cheap: the visitor's GPU draws a
+  few textured quads, nothing more.
+- The counter stays honest: it never shows more samples than the picture has.
+- Works on phones (no hover) and with a keyboard.
+
+Non-goals (this round): a person at the desk (dropped by David); the monitor's
+picture changing over time; the panel and transition when the monitor is
+clicked (David: later, once we know the most rewarding transition); anything
+happening when the violin, chips or laptop are clicked.
+
+Anti-goals: anything that reads as pseudo-philosophy or role-play (no slogans,
+no invented "thoughts"); noise drawn on top to fake convergence; a hidden
+audio player that plays music the visitor did not ask for.
+
+## Approaches
+
+1. **Layers rendered in advance, combined on the page.** Chosen. Light adds
+   up, so the scene is rendered once per light source and the page sums the
+   renders; moving objects are short pre-rendered clips of a small crop.
+   Keeps the path-traced look, real shadows and the counter. Costs about three
+   times the render time and download.
+2. **Draw the 3D scene live in the browser (ordinary rasterising).** Any
+   interaction is possible, but the look drops to game-engine lighting, the
+   1 MB three.js bundle and GPU load come back, and the counter means nothing.
+3. **Pre-render every combination of states as whole frames.** Lamp × monitor
+   × each object's motion multiplies into hundreds of full frames. Not viable.
+
+David went through approach 1 point by point and corrected the behaviours; the
+corrections are folded in below.
+
+## How the picture is built
+
+**Light passes.** Three renders of the same scene and camera, each with only
+one group of light sources on:
+
+| Pass | What is lit |
+|---|---|
+| `lamp` | the lamp's spot light and its glowing bulb |
+| `monitor` | the monitor's screen |
+| `rest` | the laptop's screen, the power strip's switch light, and the faint surrounding light (`scene.environment`) |
+
+The fog is in every pass: it scatters whichever light is on. So with the lamp
+off the haze under the lamp goes too, and the desk is near black with only the
+screens glowing. That is the faithful result; David sees it in stage 1.
+
+Each pass is saved at every checkpoint (1, 2, 4 … 4096 samples), in linear
+light, before tone mapping. The page computes
+`lamp × L + monitor × M + rest`, then applies the same tone mapping the
+renders use today (AgX, exposure 1.0) in its shader. With L = M = 1 the result
+must match today's single render. L goes to 0 when the lamp is off; M rises
+when the monitor is hovered. The existing combined frames go away.
+
+The linear values need an encoding that survives 8-bit images, since the
+scene is mostly near black and the screens are brighter than white. That
+encoding is the builder's call (a cube root over a fixed range is the starting
+point); it is proven in stage 1 before anything else is built on it.
+
+**Clips.** For each moving object, a sequence of small crops, rendered with
+that object at each step of its motion, again as three light passes so a clip
+is right whether the lamp is on or off. Clips are rendered once, at one fixed
+sample count, not per checkpoint. The page draws the current clip frame over
+its crop, feathered at the edges. While the main picture is still noisy, a
+hovered object will look cleaner than its surroundings. My call: accept that.
+It never shows fewer samples than the counter claims, and waiting for the
+picture to settle before anything responds would be worse.
+
+**Object map.** One more render, like the depth map: each interactive object
+in a flat colour, saved without loss. The page reads it to know what the
+pointer is over. Hit areas are grown by a few pixels because the objects are
+small. The pointer position is corrected for the parallax shift before the
+lookup.
+
+**Parallax** stays as it is and applies to the combined picture.
+
+## What each object does
+
+Labels are plain small text in the site's type, beside the object.
+
+| Object | Hover | Click |
+|---|---|---|
+| Monitor | Screen brightens (and so does the desk around it). The project names appear as text beside it: no panel, no box. Each name links to that project. | Goes to `/projects/`. |
+| Notebook | Lies open with handwriting in it. Pages flip, one after another, for as long as it is hovered. Label: "blog". | Goes to `/blog/`. |
+| Lamp | Label: "lamp off" (or "lamp on" when it is off). | Turns the lamp off or on, with a short fade. |
+| Speakers (both, one target) | The cones start moving. Label: "play my song of December" (the current month). While music plays the label is "music off". | Starts the song; a second click stops it. The cones keep moving while it plays. |
+| Violin | Lifts a little off the desk and hangs there. | Nothing. |
+| Chips | The stack splits: the lowest chips stay on the desk, the ones above rise, each a little higher than the last. | Nothing. |
+
+Moving the pointer from the monitor onto the project names must not make them
+disappear: the names are part of the monitor's hover area. The names are kept
+in one small list the homepage reads; it duplicates the projects page for now
+(my call: that page is redesigned next).
+
+The notebook is open at rest (David); hovering only adds the flipping.
+
+**Phones and touch.** The first tap on an object does what hover does; a
+second tap on the same object does what click does; a tap elsewhere clears it.
+A project name is an ordinary link: once the names are showing, one tap on a
+name goes to that project.
+
+**Framing.** Every object stays in frame on every screen. On a narrow upright
+screen the picture is enlarged and centred on the desk so the desk spans the
+full width, cropping the black to either side (today the whole 3:2 frame is
+shrunk to fit, which would leave the chips about 12 px wide). My call.
+
+**Keyboard and screen readers.** Each object with a click action is also a
+real link or button in the page, focusable in order; focus shows the same
+state as hover.
+
+**Knowing it's interactive.** The cursor becomes a pointer over an object and
+its label fades in. Nothing else.
+
+**Reduced motion.** No floating, flipping or cone movement, and the lamp
+switches without a fade. Labels and clicks still work.
+
+## The song
+
+- A scheduled GitHub Action runs daily, asks Spotify for David's most played
+  track of the last four weeks (`time_range=short_term`), and commits its
+  name, artist and Spotify ID to a small JSON file in the site. "Song of
+  December" therefore means: most played in the four weeks up to today. The
+  label always names the visitor's current month, even in the first days of a
+  month when most of those four weeks belong to the last one. My call.
+- The song plays through Spotify's own embed. Visitors not logged in to
+  Spotify hear a 30-second preview (David: fine). When it ends, the speakers
+  stop.
+- The embed is shown, small, while the song plays. My call, for two reasons:
+  Spotify's terms expect its player and attribution to be visible, and a
+  hidden cross-site player may be refused playback by the browser.
+- The embed is loaded only on the click that starts the song: nothing is
+  requested from Spotify before that.
+- If the JSON file is missing or the embed fails to load, the speakers have no
+  label and no click action.
+- Until David's secrets exist, the JSON file is a hand-written sample so the
+  rest can be built and tested.
+
+Needed from David, once: create a Spotify developer app, run a small local
+script that signs him in and prints a refresh token, and store the client ID,
+secret and token as repository secrets. He enters those himself.
+
+Risk, checked early: whether a click on the desk counts as permission for the
+embedded player to start. If not, the click reveals the embed and the visitor
+presses play there.
+
+## Scene changes
+
+- **Notebook** where the violin lies now (front left, in the lamp's light):
+  open, about A5, handwriting on both pages. The larger words are the real
+  titles of the published blog posts (one today); the rest is its opening
+  lines and handwriting-like lines. The writing is baked into the render, so
+  a new post shows in the notebook only after a re-render. Needs a
+  handwriting font with an open licence (a download).
+- **Violin** moves. The desk is nearly full, so the builder tries three
+  placements in the model view and David picks from snapshots.
+- **Camera** about 1.5× closer and re-centred, so the objects are big enough
+  to hover. The chips are roughly 35 px wide on a laptop today.
+- **Speakers** get a cone that can move (for their clip).
+- The line "there is no last nine." is removed. My call: it is the same kind
+  of sentence as the one David threw out. The counter stays.
+- The nav words "made" and "wrote" become "projects" and "blog". My call:
+  David calls them that, and plain words fit what he asked for.
+
+## Cost
+
+- **Render:** three passes to 4096 samples, about half an hour each on
+  David's Mac going by the last render, plus the clips (small crops, cheap).
+  No rented GPU needed.
+- **Download:** about three times today's (roughly 1.5–2 MB of frames,
+  streamed in order as now). Clips load on first hover or when idle.
+- **Visitor's GPU:** one shader summing three textures and a few small quads.
+
+## Build order
+
+Each stage ends with something David can look at on localhost. Nothing waits
+on David mid-stage: the violin sits in a provisional spot until he picks, and
+the song runs on the sample file until his secrets exist.
+
+1. **Proof.** Light passes at 256 samples on the current scene, the object
+   map, lamp click and monitor brightening. Settles the encoding and the tone
+   mapping match.
+2. **Scene.** Notebook, violin placement (David picks), closer camera,
+   speaker cones. Checked in the model view, then a quick render.
+3. **Clips.** Violin, chips, notebook pages, speaker cones.
+4. **Labels, touch, keyboard, reduced motion.**
+5. **The song.** The scheduled job, the embed, the speakers' states.
+6. **Full render** of everything, tests, README.
+
+## Left to the builder
+
+The linear encoding and image format; how much the monitor brightens; frame
+counts and timing of each clip; how far things lift; label positions; how many
+pixels hit areas grow; whether clips load on hover or when idle; how the
+passes are read out of the path tracer before tone mapping.
+
+## Testing
+
+Unit tests (the existing `node --test` suite) for: the encode/decode round
+trip; that the three passes at full strength reproduce a reference render of
+the whole scene within a small tolerance; the object lookup including the
+parallax correction; the tap/hover/click state machine; the speakers' states
+(idle, hovering, playing, ended, unavailable); the month in the label.
+Each stage is also checked in the browser at desktop and phone size.
