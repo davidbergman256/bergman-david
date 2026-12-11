@@ -3,3 +3,4 @@
 .playwright-mcp/
 _site/
 .jekyll-cache/
+tools/render-desk/previews/

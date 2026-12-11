@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Desk model</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
+      body { display: grid; place-items: center; }
+      canvas { display: block; background: #000; touch-action: none; }
+      #help {
+        position: fixed; left: 10px; bottom: 8px; margin: 0;
+        color: #888; font: 12px ui-monospace, Menlo, monospace;
+      }
+      #flash {
+        position: fixed; top: 10px; left: 50%; transform: translateX(-50%); margin: 0;
+        color: #ddd; font: 13px ui-monospace, Menlo, monospace; opacity: 0; transition: opacity 400ms;
+      }
+    </style>
+    <script type="module" src="model.js"></script>
+  </head>
+  <body>
+    <p id="help">drag: orbit · shift-drag: pan · scroll: zoom · H: homepage view · L: work light / lamp only · G: screen light · S: send Claude this view</p>
+    <p id="flash"></p>
+  </body>
+</html>

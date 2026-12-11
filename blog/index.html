@@ -1,56 +1,28 @@
 ---
 ---
-{%- assign count = site.posts | size -%}
-{%- if count > 0 -%}
-  {%- assign lede = "Essays and notes. The newest is on top." -%}
-{%- else -%}
-  {%- assign lede = "Coming soon." -%}
-{%- endif -%}
 <!doctype html>
 <html lang="en">
   <head>
-    {% include head.html title="Blog" description=lede %}
-    <script type="module" src="/assets/js/stone.js?v=22"></script>
+    {% include head.html title="Blog" description="Writing by David Bergman." %}
   </head>
   <body>
     {% include nav.html current="blog" %}
-{% if count > 0 %}
-    <main class="page">
-      <header class="page-head">
-        <h1 class="couplet" data-couplet aria-label="things i wrote."><span data-couplet-text>things i wrote.</span><span class="caret" aria-hidden="true"></span></h1>
-        <p class="page-sub">
-          <span>{{ count }} {% if count == 1 %}piece{% else %}pieces{% endif %}, newest first.</span>
-          <a href="/blog/feed.xml">rss</a>
-        </p>
-      </header>
 
-      <ol class="posts">
+    <main class="page">
+      <h1>blog</h1>
+      <ol class="list">
         {%- for post in site.posts %}
-        {%- assign words = post.content | strip_html | number_of_words %}
-        {%- assign minutes = words | divided_by: 220 | at_least: 1 %}
-        {%- assign first = post.content | split: "</p>" | first | strip_html | normalize_whitespace | truncatewords: 32 %}
         <li>
-          <a href="{{ post.url }}">
-            <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%-d %b %Y" | downcase }}</time>
-            <span class="posts-title">{{ post.title }}</span>
-            <span class="posts-min">{{ minutes }} min</span>
+          <a href="{{ post.url }}" class="row">
+            <span class="title">{{ post.title }}</span>
+            <span><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %Y" | downcase }}</time></span>
           </a>
-          <p>{{ post.description | default: first }}</p>
         </li>
         {%- endfor %}
       </ol>
-
-      <div class="stillwater-scene is-footer">
-        <canvas data-stillwater role="img" aria-label="A stone resting at the waterline, its reflection rippling below."></canvas>
-      </div>
+      {%- if site.posts.size == 0 %}
+      <p class="empty">nothing yet.</p>
+      {%- endif %}
     </main>
-{% else %}
-    <main class="stillwater">
-      <div class="stillwater-scene">
-        <canvas data-stillwater role="img" aria-label="A stone resting at the waterline, its reflection rippling below."></canvas>
-        <h1 class="couplet" data-couplet aria-label="coming soon."><span data-couplet-text>coming soon.</span><span class="caret" aria-hidden="true"></span></h1>
-      </div>
-    </main>
-{% endif %}
   </body>
 </html>

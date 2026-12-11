@@ -1,14 +1,96 @@
 # bergmandavid.com
 
-Static personal site for David Bergman, deployed with GitHub Pages from the root of `main`.
+Static personal site for David Bergman, deployed with GitHub Pages from the root of `main`. Plain HTML, CSS, and ES modules; GitHub Pages runs Jekyll on each push, but only to turn blog posts into pages: files without front matter are copied as they are.
 
-Everything is drawn with characters. Plain HTML, CSS, and ES modules. GitHub Pages runs Jekyll on each push, but only to turn blog posts into pages: files without front matter are copied as they are.
+- `/` is a desk in the dark. The picture was path traced in advance and is played back as if it were rendering: the counter in the corner is the convergence of the picture on screen. Monte Carlo noise falls as 1/√n in the samples per pixel n, so it shows 1 − 0.1/√n, which is 90% at one sample, 99% at a hundred, 99.9% at ten thousand. It never reaches 100. The things on the desk answer the pointer (see "The desk").
+- `/projects/`, `/blog/`.
 
-- `/` is the pond: koi drawn in ASCII over a small wave simulation. Click (or press Enter) to feed them, hover one to see its variety, let the cursor rest and they come over, or type to write on the water. `assets/js/pond.js`.
-- `/projects/` draws each project as a plate in a drawing set. `assets/js/plates.js`.
-- `/photos/` shows photos as ASCII that develop into the real image on hover or tap. `assets/js/photos.js`.
-- `/blog/` lists the posts in `_posts/`, with a stone at the waterline below them (`assets/js/stone.js`). With no posts, the stone fills the page.
-- `assets/js/common.js` holds the theme toggle, the typed couplets, and `AsciiCanvas`, the glyph-atlas renderer the canvases share.
+Everything is set in Mozilla Text (`assets/fonts/mozilla-text.woff2`, OFL, original in `Mozilla_Text/`).
+
+## The desk
+
+What each thing does (`assets/js/touch.js`):
+
+| Thing | Pointed at | Clicked |
+|---|---|---|
+| Monitor | brightens; the project names show beside it | goes to `/projects/` |
+| Notebook | its pages turn | goes to `/blog/` |
+| Lamp | | off, and on again |
+| Speakers | their cones move | plays the song; again stops it |
+| Violin | lifts off the desk | |
+| Chips | their stacks split | |
+
+On a phone the first tap on a thing points at it and a second tap clicks it. Each thing with a click also has a label in `index.html`, a real link or button, so the keyboard reaches it. The project names beside the monitor are that list in `index.html`; keep it in step with `/projects/`.
+
+How the picture is made:
+
+- The scene is `assets/js/desk.js` and `assets/js/scene/`. It is rendered three times, once per group of lights (lamp, monitor, the rest), and saved at 1, 2, 4 … 4096 samples in linear light (`assets/desk/lamp-0001.webp` …). The page adds the three up (`assets/js/light.js`, `view.js`), which is how the lamp can go off and the monitor brighten after the fact.
+- The haze in the lamp's beam is the one thing not traced with the rest: at any number of samples worth waiting for it comes out as bright dots. It is traced on its own, small and for much longer, blurred, and added to the lamp's pictures (`tools/render-desk/hazemap.js` says how).
+- What moves is a clip (`assets/js/clips.js`): the part of the picture around a thing, rendered with the thing at each step of its motion, and drawn over the picture.
+- `assets/desk/objects.png` says what the pointer is over, and `depth.webp` shifts the picture a little as the pointer moves.
+
+To render it again after changing the scene or the camera (a Mac with Chrome; about an hour for the haze, two and a half for the frames and as long for the clips):
+
+```bash
+node tools/render-desk/serve.mjs
+```
+
+```bash
+tools/render-desk/objects.sh
+```
+
+```bash
+tools/render-desk/depth.sh
+```
+
+```bash
+tools/render-desk/render.sh haze.html
+```
+
+```bash
+tools/render-desk/render.sh
+```
+
+```bash
+tools/render-desk/render.sh clips.html
+```
+
+Then bump `VERSION` in `assets/js/light.js` and the `?v=` of `objects.png`, `depth.webp` and the three preloaded frames in `index.html`, so nobody is shown the old ones. `http://127.0.0.1:4100/tools/render-desk/model.html` shows the scene live, for working on it; `tools/render-desk/snap.sh` takes pictures of that view.
+
+The notebook's handwriting is a post (`POST` in `assets/js/scene/notebook.js`), drawn into the render: to show another, change it there and render again.
+
+Tests: `node --test tools/test/*.test.mjs`.
+
+## The song
+
+The speakers play David's most played track of the last four weeks, through Spotify's own player. `.github/workflows/song.yml` asks Spotify once a day and commits the answer to `assets/song.json`. Until that has run, the file is a sample marked `"sample": true`, which plays on localhost only; on the live site the speakers then have no label and no click.
+
+To set it up, once:
+
+1. At https://developer.spotify.com/dashboard create an app. Give it the redirect URI `http://127.0.0.1:8888/callback`, and choose "Web API" where it asks which APIs you will use.
+2. In a terminal:
+
+   ```bash
+   node tools/song/setup.mjs
+   ```
+
+   Paste the app's client ID and client secret when it asks, and allow the app on the Spotify page it opens. It stores the three secrets the workflow needs (`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`) in the GitHub repository through the `gh` command and starts "Song of the month" once. From then on it runs daily.
+
+If the workflow starts failing with "Spotify refused the refresh token", run step 2 again.
+
+## The 3D libraries
+
+`assets/vendor/three-pt.js` is one minified bundle of three.js 0.187, three-mesh-bvh 0.9, and three-gpu-pathtracer 0.0.28, the last release with the WebGL path tracer (later releases are WebGPU only). Only the render tools load it; the homepage itself draws a few textured rectangles. `assets/vendor/three-pt.entry.js` lists what it exports. To rebuild it:
+
+```bash
+npm i three@0.187.0 three-gpu-pathtracer@0.0.28 three-mesh-bvh@0.9 esbuild --legacy-peer-deps
+```
+
+```bash
+npx esbuild assets/vendor/three-pt.entry.js --bundle --format=esm --minify --target=es2022 --legal-comments=eof --outfile=assets/vendor/three-pt.js
+```
+
+Browsers without WebGL get `assets/desk/still.webp`, the finished picture with every light on, and the counter at its last value.
 
 ## Writing a post
 
@@ -18,8 +100,8 @@ To preview the blog locally you need Jekyll (`gem install github-pages`, then `j
 
 ## Other upkeep
 
-To add a photo, put it in `assets/photos/` and copy one of the `<figure>` blocks in `photos/index.html`, changing its path, size, alt text, and caption. The resume is `assets/David_Bergman_Resume.pdf`.
+The resume is `assets/David_Bergman_Resume.pdf`.
 
-CSS and JS are cache-busted with a `?v=N` query, in the HTML files and in each page script's `common.js` import. When you change them, bump every `?v=N` to the same new number.
+CSS and JS are cache-busted with a `?v=N` query in the HTML files. When you change them, bump every `?v=N` to the same new number.
 
-Run locally with `python3 -m http.server 8000` and open http://localhost:8000. Add `?debug` to a page's URL to expose its scene on `window` for poking at from the console.
+Run locally with `python3 -m http.server 8000` and open http://localhost:8000.

@@ -2,7 +2,7 @@
 # Everything between these two "---" lines is optional. Delete it if you
 # don't need it. (Lines starting with # up here are comments.)
 description: One sentence shown under the title in the list and in link previews. If you leave it out, the first paragraph is used.
-image: /assets/blog/the-name-in-the-url/cover.jpg   # the picture link previews show; defaults to the stone
+image: /assets/blog/the-name-in-the-url/cover.jpg   # the picture link previews show; defaults to the desk
 ---
 
 # The first heading becomes the title

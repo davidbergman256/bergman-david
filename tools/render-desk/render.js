@@ -1,0 +1,235 @@
+// Path traces the desk at 1920 × 1280, once per group of light sources (the
+// passes: see assets/js/light.js), and saves each pass at every checkpoint
+// (1, 2, 4 … 4096 samples) through serve.mjs, in linear light. The homepage
+// adds the passes up and plays them back. It also saves still.webp: the
+// last checkpoint with every light on, tone mapped, for where the page
+// can't do the adding. Re-run after changing the scene in assets/js/desk.js.
+// The lamp's pass is traced without the haze, which is added from a map
+// made beforehand (haze.html: see hazemap.js).
+// ?to=N stops after checkpoint N (for a quick check).
+// ?pass=NAME renders only that pass (the still then takes the other passes
+// from the frames already saved).
+// ?preview renders 64 samples at half size with every light on, saves it as
+// a preview, and reloads by itself whenever the scene changes.
+// ?clearcoat=off renders without any material's clear coat. On this Mac's
+// GPU (Chrome's Metal backend, Apple M5) materials with a clear coat (the
+// desk top, the violin) have come out black; in software rendering
+// (--use-angle=swiftshader) they are right, but that takes hours.
+
+import * as T from "/assets/vendor/three-pt.js";
+import { buildDesk, makeCamera } from "/assets/js/desk.js";
+import { CHECKPOINTS } from "/assets/js/playback.js";
+import { PASSES, encode, decode, agx, srgb } from "/assets/js/light.js";
+import { only } from "/assets/js/scene/passes.js";
+import { hazeFor, loadHaze } from "./hazemap.js";
+
+// Report to the server's console, so whoever runs it can follow along.
+const log = (msg) => fetch("/log", { method: "POST", body: String(msg) }).catch(() => {});
+addEventListener("error", (e) => log(`error: ${e.message}`));
+addEventListener("unhandledrejection", (e) => log(`error: ${e.reason?.message ?? e.reason}`));
+for (const level of ["error", "warn"]) {
+  const orig = console[level].bind(console);
+  console[level] = (...args) => {
+    orig(...args);
+    const text = args.map((x) => (x instanceof Error ? x.message : String(x))).join(" ");
+    if (!/deprecated|has been replaced/.test(text)) log(`console.${level}: ${text}`);
+  };
+}
+
+const params = new URLSearchParams(location.search);
+const PREVIEW = params.has("preview");
+const W = PREVIEW ? 960 : 1920, H = PREVIEW ? 640 : 1280;
+const status = document.getElementById("status");
+const stopAt = +(params.get("to") ?? (PREVIEW ? 64 : CHECKPOINTS.at(-1)));
+const todo = PREVIEW ? [stopAt] : CHECKPOINTS.filter((n) => n <= stopAt);
+const sceneVersion = () => fetch("/scene-version", { cache: "no-store" }).then((r) => r.text());
+const startVersion = PREVIEW ? await sceneVersion() : null;
+const passes = PREVIEW ? ["all"] : params.has("pass") ? [params.get("pass")] : PASSES;
+
+// WebP quality: the noisy early frames barely compress, so they get less.
+// Higher than a tone-mapped picture would need: a step here is a step in
+// log light, about twice what it is on screen.
+const quality = (n) => (n < 16 ? 0.7 : n < 256 ? 0.8 : 0.92);
+
+const renderer = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.toneMapping = T.AgXToneMapping;
+renderer.toneMappingExposure = 1.0;
+document.body.appendChild(renderer.domElement);
+
+const { scene, light, haze } = await buildDesk();
+const addHaze = PREVIEW ? null : await loadHaze();
+const camera = makeCamera(W / H);
+if (params.get("clearcoat") === "off") {
+  let n = 0;
+  scene.traverse((o) => {
+    if (o.isMesh && o.material.clearcoat) n += !!(o.material.clearcoat = 0) + 1;
+  });
+  log(`clear coat removed from ${n} meshes`);
+}
+const pt = new T.WebGLPathTracer(renderer);
+pt.renderDelay = 0;
+pt.minSamples = 0;
+pt.fadeDuration = 0;
+pt.bounces = 6;
+pt.multipleImportanceSampling = true;
+pt.tiles.set(4, 4);
+pt.textureSize.set(2048, 2048); // every texture is resized to this; the screens need the detail // small GPU jobs (1/16 of the frame each), so none runs long enough to reset the GPU
+
+const gl = renderer.getContext();
+// If the GPU drops the context, stop rather than save blank frames.
+let lost = false;
+renderer.domElement.addEventListener("webglcontextlost", () => (lost = true));
+const put = async (name, canvas, q) => {
+  // toDataURL, not toBlob: toBlob's callback never fires under headless Chrome's virtual time
+  const blob = await (await fetch(canvas.toDataURL("image/webp", q))).blob();
+  const r = await fetch(`/save/${name}`, { method: "PUT", body: blob });
+  if (!r.ok) throw new Error(`save ${name}: ${r.status}`);
+  return blob.size;
+};
+
+// The tracer's own picture, before tone mapping: linear light, as floats,
+// bottom row first. The lamp's pass gets its haze here.
+const floats = new Float32Array(W * H * 4);
+function readLinear(pass) {
+  if (pt.target.texture.type !== T.FloatType) throw new Error("the tracer's target isn't float");
+  renderer.readRenderTargetPixels(pt.target, 0, 0, W, H, floats);
+  if (pass === "lamp") addHaze(floats, { x: 0, y: 0, w: W, h: H });
+  return floats;
+}
+const out = document.createElement("canvas");
+out.width = W;
+out.height = H;
+const out2d = out.getContext("2d");
+// Fills `out` from linear floats through `toBytes(r, g, b, write)`.
+function paint(lin, toByte) {
+  const img = out2d.createImageData(W, H);
+  const d = img.data;
+  for (let y = 0; y < H; y++) {
+    let from = (H - 1 - y) * W * 4, to = y * W * 4;
+    for (let x = 0; x < W; x++, from += 4, to += 4) {
+      toByte(lin[from], lin[from + 1], lin[from + 2], d, to);
+      d[to + 3] = 255;
+    }
+  }
+  out2d.putImageData(img, 0, 0);
+}
+const asLog = (r, g, b, d, i) => {
+  d[i] = Math.round(encode(r) * 255);
+  d[i + 1] = Math.round(encode(g) * 255);
+  d[i + 2] = Math.round(encode(b) * 255);
+};
+const asScreen = (r, g, b, d, i) => {
+  const c = agx([r, g, b]);
+  d[i] = Math.round(srgb(c[0]) * 255);
+  d[i + 1] = Math.round(srgb(c[1]) * 255);
+  d[i + 2] = Math.round(srgb(c[2]) * 255);
+};
+
+// Saves what the tracer holds now: a preview from the canvas as it looks, a
+// pass from its linear light. Returns the bytes written.
+async function save(pass, n) {
+  if (PREVIEW) return put("preview.webp", renderer.domElement, 0.9);
+  const lin = readLinear(pass);
+  let sum = 0;
+  for (let i = 0; i < lin.length; i += 4) sum += lin[i] + lin[i + 1] + lin[i + 2];
+  log(`${pass} ${n}: mean linear light ${(sum / (W * H * 3)).toFixed(5)}`);
+  paint(lin, asLog);
+  return put(`${pass}-${String(n).padStart(4, "0")}.webp`, out, quality(n));
+}
+
+// A MessageChannel tick keeps rendering when the tab is in the background
+// (requestAnimationFrame stops there); gl.finish() after each tile keeps the
+// GPU queue short so the machine stays usable.
+const tick = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+
+// Mean of the canvas, 0–1, from a small copy: a blank frame reads ~0.
+function meanBrightness() {
+  const c = document.createElement("canvas");
+  c.width = 96;
+  c.height = 64;
+  const g = c.getContext("2d");
+  g.drawImage(renderer.domElement, 0, 0, 96, 64);
+  const d = g.getImageData(0, 0, 96, 64).data;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+  return sum / (d.length / 4) / 765;
+}
+
+log(`start ${PREVIEW ? "preview" : `full render, passes ${passes.join(" ")}`} ${W}×${H}, to ${stopAt} samples`);
+
+const t0 = performance.now();
+let bytes = 0, frames = 0;
+const total = new Float32Array(W * H * 4); // every pass's last checkpoint, added up
+for (const pass of passes) {
+  const lit = only(scene, light, pass);
+  if (pass !== "all" && !lit) throw new Error(`pass ${pass} has no light sources`);
+  hazeFor(scene, haze, pass);
+  pt.setScene(scene, camera);
+  // The shaders compile in parallel. Until they're ready the tracer counts
+  // samples without drawing any, so wait for them, then start from zero.
+  status.textContent = `${pass}: compiling shaders…`;
+  pt.renderSample();
+  while (pt.isCompiling) {
+    await new Promise((r) => setTimeout(r, 50));
+    pt.renderSample();
+  }
+  pt.reset();
+  for (const n of todo) {
+    while (pt.samples < n - 1e-6) {
+      if (lost || gl.isContextLost()) {
+        status.textContent = `failed: the GPU dropped the WebGL context at ${pass} ${pt.samples.toFixed(2)} samples. Close other GPU-heavy tabs and reload.`;
+        document.title = "failed";
+        throw new Error("WebGL context lost");
+      }
+      pt.renderSample();
+      gl.finish();
+      await tick();
+      status.textContent = `${pass}: ${pt.samples.toFixed(2)} / ${stopAt} samples · ${((performance.now() - t0) / 1000).toFixed(0)} s`;
+    }
+    if (lost || gl.isContextLost()) throw new Error("WebGL context lost");
+    const mean = meanBrightness();
+    log(`rendered ${pass} ${n} samples at ${((performance.now() - t0) / 1000).toFixed(1)} s, mean brightness ${mean.toFixed(4)}`);
+    // A frame this dark means nothing was drawn: don't keep it.
+    if (mean < 0.001) {
+      log("blank frame, not saved");
+      if (PREVIEW) location.reload();
+      throw new Error("blank frame");
+    }
+    bytes += await save(pass, n);
+    frames++;
+  }
+  if (!PREVIEW) {
+    const lin = readLinear(pass);
+    for (let i = 0; i < lin.length; i++) total[i] += lin[i];
+  }
+}
+if (!PREVIEW) {
+  status.textContent = "saving the still…";
+  await tick();
+  // the passes not rendered this time, from their saved frames
+  for (const pass of PASSES.filter((p) => !passes.includes(p))) {
+    const img = new Image();
+    img.src = `/assets/desk/${pass}-${String(stopAt).padStart(4, "0")}.webp`;
+    await img.decode();
+    out2d.drawImage(img, 0, 0, W, H);
+    const d = out2d.getImageData(0, 0, W, H).data;
+    for (let y = 0; y < H; y++) {
+      let from = y * W * 4, to = (H - 1 - y) * W * 4;
+      for (let x = 0; x < W; x++, from += 4, to += 4) for (let k = 0; k < 3; k++) total[to + k] += decode(d[from + k] / 255);
+    }
+  }
+  paint(total, asScreen);
+  bytes += await put("still.webp", out, 0.9);
+}
+status.textContent = `done: ${frames} frames, ${(bytes / 1024 / 1024).toFixed(2)} MB, ${((performance.now() - t0) / 1000).toFixed(0)} s`;
+document.title = "done";
+
+// Previews: wait for the next change to the scene, then render it again.
+if (PREVIEW) {
+  status.textContent += " · waiting for changes";
+  setInterval(async () => {
+    if ((await sceneVersion()) !== startVersion) location.reload();
+  }, 1000);
+}

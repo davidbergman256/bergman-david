@@ -1,0 +1,50 @@
+{
+ "samples": 2048,
+ "clips": {
+  "violin": {
+   "x": 787,
+   "y": 388,
+   "w": 580,
+   "h": 366,
+   "frames": 8,
+   "cols": 3,
+   "rows": 3
+  },
+  "chips": {
+   "x": 536,
+   "y": 422,
+   "w": 306,
+   "h": 278,
+   "frames": 8,
+   "cols": 3,
+   "rows": 3
+  },
+  "notebook": {
+   "x": 515,
+   "y": 443,
+   "w": 442,
+   "h": 350,
+   "frames": 15,
+   "cols": 4,
+   "rows": 4
+  },
+  "speakerLeft": {
+   "x": 399,
+   "y": 369,
+   "w": 262,
+   "h": 300,
+   "frames": 2,
+   "cols": 2,
+   "rows": 1
+  },
+  "speakerRight": {
+   "x": 905,
+   "y": 254,
+   "w": 242,
+   "h": 274,
+   "frames": 2,
+   "cols": 2,
+   "rows": 1
+  }
+ }
+}
