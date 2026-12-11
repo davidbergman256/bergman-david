@@ -19,7 +19,7 @@ caffeinate -i -s "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" 
   --remote-debugging-port=$PORT --window-size=1920,1280 \
   "http://127.0.0.1:4100/tools/render-desk/$PAGE?$QUERY" >/dev/null 2>&1 &
 CHROME=$!
-trap 'pkill -f "user-data-dir=$PROFILE" 2>/dev/null; kill $CHROME 2>/dev/null; rm -rf "$PROFILE"' EXIT
+trap 'pkill -f "user-data-dir=$PROFILE" 2>/dev/null; kill $CHROME 2>/dev/null; wait $CHROME 2>/dev/null; rm -rf "$PROFILE"' EXIT
 # each page sets its title to "done" or "failed" when it ends
 while kill -0 $CHROME 2>/dev/null; do
   sleep 5

@@ -3,7 +3,7 @@
 // weeks. It plays through Spotify's own player, shown small while it plays.
 // Nothing is asked of Spotify until the visitor starts the song.
 
-import { usable } from "./speakers.js?v=35";
+import { usable } from "./speakers.js?v=36";
 
 const SONG_URL = "/assets/song.json";
 const API = "https://open.spotify.com/embed/iframe-api/v1";
@@ -42,8 +42,9 @@ const loadApi = () =>
 // when the song (or its preview) runs out, on.broken() if the player can't
 // be loaded. Returns the function that closes it.
 export function openPlayer(holder, id, on) {
-  let closed = false, controller = null, started = false;
+  let closed = false, controller = null, sounding = false;
   const close = () => {
+    if (closed) return;
     closed = true;
     clearTimeout(timer);
     controller?.destroy();
@@ -72,12 +73,13 @@ export function openPlayer(holder, id, on) {
         if (closed) return;
         if (!data.isPaused) {
           if (data.isBuffering || !(data.position > 0)) return;
-          started = true;
+          sounding = true;
           on.sound();
-        } else if (started) {
-          // paused at the start or the end: it ran out; anywhere else: paused
+        } else if (sounding) {
+          // it was playing and now isn't. Stopped at the start or the end,
+          // it ran out; anywhere else, the visitor paused it
+          sounding = false;
           const over = data.position === 0 || data.duration - data.position < 1000;
-          if (over) started = false;
           over ? on.ended() : on.silence();
         }
       });

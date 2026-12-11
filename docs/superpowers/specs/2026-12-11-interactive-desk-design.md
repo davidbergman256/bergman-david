@@ -217,3 +217,35 @@ the whole scene within a small tolerance; the object lookup including the
 parallax correction; the tap/hover/click state machine; the speakers' states
 (idle, hovering, playing, ended, unavailable); the month in the label.
 Each stage is also checked in the browser at desktop and phone size.
+
+## As built
+
+The calls made while building, where the design left them open or the build
+found a reason to differ:
+
+- **Clips** are rendered at 2048 samples, half the picture's last checkpoint.
+  At the first try (48, then 1024) the dim surfaces lit only by bounced
+  light were visibly grainier inside a clip's crop than around it. Frames:
+  violin 8, chips 8, notebook 15, each speaker 2 (cone out, cone in). The
+  violin lifts 3 cm; the chips' lowest third stays down and each chip above
+  hangs 6 mm clear of the one below; a notebook page takes 0.85 s to turn;
+  the cones beat twice a second.
+- **The pen** moved off the notebook's right page to the desk in front of
+  it: the turning page went through it.
+- **The monitor's label** is the word "projects" (to `/projects/`) above the
+  four names, so every click the desk offers is also a link or button a
+  keyboard can reach, and each label says what its click does.
+- **The cursor** becomes a pointer only over things with a click (monitor,
+  notebook, lamp, speakers). The violin and chips answer by moving; a
+  pointer there would promise a click that does nothing.
+- **Clear coat** is left out of every material in the render: Chrome's
+  Metal backend on this Mac draws those materials black. Without it the
+  picture is within 1% of the earlier frames.
+- **The song's label** shows while the speakers are pointed at, like the
+  other labels, also while music plays; Spotify's player, shown while the
+  song is open, has its own pause.
+- **The sample song** in `assets/song.json` plays on localhost only. On the
+  live site, until the workflow has written a real one, the speakers move
+  when pointed at and offer nothing to click.
+- **On an upright screen** the speakers' label sits above the left speaker
+  on two lines, and the project names sit higher, clear of the laptop.

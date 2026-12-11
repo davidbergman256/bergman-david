@@ -13,9 +13,15 @@
 //   play    how the frames run (see advance and frameOf)
 //   ms      hold: the time from rest to the last frame; loop: one time
 //           round; beat: the time between beats
+//   margin  how far past the thing its crop reaches, in pixels of the
+//           picture, where the default (MARGIN) is more than it needs
 
 // The size of the picture the clips' places are measured in.
 export const FRAME = { w: 1920, h: 1280 };
+// How far past a thing its crop reaches: room for its shadow to move, and
+// for the crop's edge to fade out over FEATHER.
+export const MARGIN = 56;
+export const FEATHER = 28;
 
 const smooth = (t) => t * t * (3 - 2 * t);
 const steps = (n, ease = (t) => t) => Array.from({ length: n }, (_, i) => ease((i + 1) / n));
@@ -28,9 +34,10 @@ export const CLIPS = {
   chips: { object: "chips", part: "chips", pose: "chips", values: steps(8, smooth), play: "hold", ms: 550 },
   // a page turns, again and again; the 16th step is the book at rest again
   notebook: { object: "notebook", part: "notebook", pose: "notebook", values: steps(16).slice(0, 15), play: "loop", ms: 850 },
-  // the woofers pump
-  speakerLeft: { object: "speakers", part: "speakerLeft", pose: "cones", values: cones, play: "beat", ms: 500 },
-  speakerRight: { object: "speakers", part: "speakerRight", pose: "cones", values: cones, play: "beat", ms: 500 },
+  // the woofers pump. Only the cone changes, so the crop is tight: a wide
+  // one would lie over the chips and show them at rest
+  speakerLeft: { object: "speakers", part: "speakerLeft", pose: "cones", values: cones, play: "beat", ms: 500, margin: 32 },
+  speakerRight: { object: "speakers", part: "speakerRight", pose: "cones", values: cones, play: "beat", ms: 500, margin: 32 },
 };
 
 // How the frames are laid out in a clip's picture: a grid, read left to

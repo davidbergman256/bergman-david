@@ -127,6 +127,7 @@ a:hover {
    --mid of the way across) spans the screen, and the black to either side is
    cut off. Its edges fade into the black so nothing marks where it ends. */
 .scene {
+  -webkit-tap-highlight-color: transparent;
   --desk: 0.64;
   --mid: 0.42;
   --w: min(100vw / var(--desk), 150svh);
@@ -188,8 +189,14 @@ a:hover {
 }
 
 .label.on,
-.label:focus-visible,
-.label:focus-within {
+.label:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* the keyboard's focus on a link inside one; not a mouse's press, which
+   would leave the label showing after the pointer has gone */
+.label:has(:focus-visible) {
   opacity: 1;
   pointer-events: auto;
 }

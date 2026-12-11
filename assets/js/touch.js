@@ -12,12 +12,12 @@
 // link or button ([data-for] in index.html), shown while its thing is
 // pointed at, so a keyboard reaches everything a mouse does.
 
-import { loadObjects } from "./objects.js?v=35";
-import { PASSES, CLIPS_URL, clipUrl } from "./light.js?v=35";
-import { START, step } from "./pointing.js?v=35";
-import { CLIPS, advance, frameOf } from "./clips.js?v=35";
-import * as speakers from "./speakers.js?v=35";
-import { loadSong, openPlayer } from "./song.js?v=35";
+import { loadObjects } from "./objects.js?v=36";
+import { PASSES, CLIPS_URL, clipUrl } from "./light.js?v=36";
+import { START, step } from "./pointing.js?v=36";
+import { CLIPS, advance, frameOf } from "./clips.js?v=36";
+import * as speakers from "./speakers.js?v=36";
+import { loadSong, openPlayer } from "./song.js?v=36";
 
 // How much brighter the monitor is while pointed at.
 const MONITOR_LIT = 1.8;
@@ -46,7 +46,7 @@ export async function touch(view, { calm, settled }) {
   const TIME = { lamp: 150, monitor: 200 };
   let easing = false, easedAt = 0;
   const ease = (now) => {
-    const dt = now - easedAt;
+    const dt = Math.max(0, now - easedAt); // a frame can be stamped before the call that asked for it
     easedAt = now;
     let moving = false;
     for (const k in gain) {
@@ -94,7 +94,7 @@ export async function touch(view, { calm, settled }) {
     return c.loading;
   };
   const tick = (now) => {
-    const dt = Math.min(100, now - tickedAt);
+    const dt = Math.max(0, Math.min(100, now - tickedAt));
     tickedAt = now;
     const draw = [];
     let more = false;
@@ -104,8 +104,11 @@ export async function touch(view, { calm, settled }) {
       c.p = advance(c.clip, c.p, on && !!c.images, dt);
       if (c.p > 0 || (on && c.images)) more = true;
       const f = c.images && frameOf(c.clip, c.p, now);
-      if (f) draw.push({ name, images: c.images, ...c.place, ...f });
+      if (f) draw.push({ name, object: c.clip.object, images: c.images, ...c.place, ...f });
     }
+    // crops overlap, and each shows its neighbours at rest: the thing
+    // pointed at goes on last, so nothing is drawn over it
+    draw.sort((a, b) => (a.object === pointed) - (b.object === pointed));
     view.clips(draw);
     ticking = more;
     if (more) requestAnimationFrame(tick);
@@ -220,7 +223,9 @@ export async function touch(view, { calm, settled }) {
   addEventListener("pointerdown", (e) => (finger = e.pointerType === "touch"), true);
   addEventListener("pointermove", (e) => e.pointerType === "touch" || send({ type: "move", object: under(e) }));
   document.addEventListener("pointerout", (e) => e.relatedTarget || e.pointerType === "touch" || send({ type: "leave" }));
-  addEventListener("click", (e) => {
+  // on the scene itself, not the window: an iPhone makes a click of a tap
+  // only for an element that listens for one
+  document.querySelector("[data-scene]").addEventListener("click", (e) => {
     const label = e.target.closest("[data-for]");
     if (label) {
       // a label is a link or a button: links go where they say, buttons act
@@ -235,5 +240,6 @@ export async function touch(view, { calm, settled }) {
     el.addEventListener("focusin", (e) => e.target.matches(":focus-visible") && send({ type: "focus", object: name }));
     el.addEventListener("focusout", (e) => el.contains(e.relatedTarget) || send({ type: "blur" }));
   }
+  lampLabel.hidden = false; // hidden in the page until it can do something
   writeLabels();
 }

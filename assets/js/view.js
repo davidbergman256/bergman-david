@@ -5,9 +5,9 @@
 // parts of the picture where something is moving (clips.js), each one more
 // quad, faded out toward its edges.
 
-import { PASSES, GLSL } from "./light.js?v=35";
-import { DEPTH, disparity, offsetFor, sourceUV, EASE } from "./parallax.js?v=35";
-import { FRAME } from "./clips.js?v=35";
+import { PASSES, GLSL } from "./light.js?v=36";
+import { DEPTH, disparity, offsetFor, sourceUV, EASE } from "./parallax.js?v=36";
+import { FRAME, FEATHER } from "./clips.js?v=36";
 
 const VERTEX = `
 attribute vec2 corner;
@@ -76,9 +76,6 @@ void main() {
   vec3 light = mix( lit( cellA.xy + q * cellA.zw ), lit( cellB.xy + q * cellB.zw ), blend );
   gl_FragColor = vec4( toSRGB( agx( light ) ), alpha * smoothstep( 0.0, 1.0, min( edge.x, edge.y ) ) );
 }`;
-// The outer pixels of a crop (of the picture's 1920) over which it fades in.
-const FEATHER = 28;
-
 const SAMPLERS = ["loLamp", "loMonitor", "loRest", "hiLamp", "hiMonitor", "hiRest", "depth"];
 const DEPTH_UNIT = 6;
 

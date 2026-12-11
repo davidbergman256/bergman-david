@@ -14,7 +14,7 @@ import * as T from "/assets/vendor/three-pt.js";
 import { buildDesk, makeCamera } from "/assets/js/desk.js";
 import { PASSES, encode } from "/assets/js/light.js";
 import { only } from "/assets/js/scene/passes.js";
-import { CLIPS, FRAME, grid } from "/assets/js/clips.js";
+import { CLIPS, FRAME, MARGIN, grid } from "/assets/js/clips.js";
 
 const log = (msg) => fetch("/log", { method: "POST", body: `[clips] ${msg}` }).catch(() => {});
 const fail = (e) => {
@@ -28,10 +28,6 @@ const params = new URLSearchParams(location.search);
 const SAMPLES = +(params.get("samples") ?? 1024);
 const names = params.has("only") ? params.get("only").split(",") : Object.keys(CLIPS);
 const status = document.getElementById("status");
-
-// How far past the thing the crop reaches, in pixels of the picture: room
-// for its shadow to move, and for the crop's edge to fade out (view.js).
-const MARGIN = 56;
 
 const renderer = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
@@ -76,9 +72,10 @@ function place(clip) {
     }
   }
   pose[clip.pose](0);
-  const x = Math.max(0, Math.floor(x0 - MARGIN)), y = Math.max(0, Math.floor(y0 - MARGIN));
+  const m = clip.margin ?? MARGIN;
+  const x = Math.max(0, Math.floor(x0 - m)), y = Math.max(0, Math.floor(y0 - m));
   const even = (n) => n + (n & 1);
-  const w = Math.min(FRAME.w - x, even(Math.ceil(x1 + MARGIN) - x)), h = Math.min(FRAME.h - y, even(Math.ceil(y1 + MARGIN) - y));
+  const w = Math.min(FRAME.w - x, even(Math.ceil(x1 + m) - x)), h = Math.min(FRAME.h - y, even(Math.ceil(y1 + m) - y));
   return { x, y, w, h };
 }
 
