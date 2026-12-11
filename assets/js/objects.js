@@ -5,7 +5,7 @@
 
 export const OBJECTS = ["monitor", "lamp", "speakers", "violin", "chips", "notebook"];
 export const GREY_STEP = 32;
-export const OBJECTS_URL = "/assets/desk/objects.png?v=2";
+export const OBJECTS_URL = "/assets/desk/objects.png?v=3";
 
 // The object at (u, v) of the picture (0…1, from the top left), or the
 // nearest one within `radius` pixels of the map: the things on the desk are

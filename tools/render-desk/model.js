@@ -33,7 +33,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 
-const { scene, light } = await buildDesk({ arrangement: params.get("arrangement") });
+const { scene, light } = await buildDesk();
 scene.traverse((o) => {
   if (!o.isMesh) return;
   if (o.material.isFogVolumeMaterial) o.visible = false; // the haze only means something path traced

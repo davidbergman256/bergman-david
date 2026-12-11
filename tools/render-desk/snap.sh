@@ -4,7 +4,7 @@
 #   tools/render-desk/snap.sh NAME [POS] [TARGET] [work|lamp] [WIDTHxHEIGHT] [QUERY]
 #   tools/render-desk/snap.sh hero
 #   tools/render-desk/snap.sh lamp-close 0.9,1.4,0.9 -0.1,0.95,0.5
-# QUERY is added to the page's address as it is (arrangement=b).
+# QUERY is added to the page's address as it is (noglow).
 # POS and TARGET are world coordinates, comma separated (the desk's front
 # faces +x; its top is at y 0.775). Writes tools/render-desk/previews/snap-NAME.png.
 # Needs the server running: node tools/render-desk/serve.mjs

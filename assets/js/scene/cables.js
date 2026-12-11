@@ -94,8 +94,7 @@ function plug(i, r, scene) {
   boot(STRIP(sx, 0.047, 0.019), STRIP(sx, 0.047, 0.038), 0.0058, r * 1.25, plugPlastic, scene);
 }
 
-// at: the arrangement (scene/layout.js), for the keyboard and its cable.
-export function cables(scene, at) {
+export function cables(scene) {
   powerStrip(scene);
 
   // ---- the lamp: from under its mount, back over the edge, to socket 0
@@ -197,17 +196,23 @@ export function cables(scene, at) {
   }
 
   // ---- the keyboard: USB-C out of its back, along its back edge and in front
-  // of the poker chips, into the laptop's left side
+  // of the bow, into the laptop's left side
   {
     const r = 0.0025;
-    const K = frame(0, at.keyboard, 0.04);
+    const K = frame(0, 0.085, 0.04);
     const usbc = (p, rot) => mesh(new RoundedBoxGeometry(0.0115, 0.0065, 0.02, 1, 0.002), plugPlastic, scene, p, [0, rot, 0]);
     usbc(K(0.05, TOP + 0.011, -0.0725), 0.04);
     usbc(L(-0.165, TOP + 0.006, -0.04), -0.55 + Math.PI / 2);
     cable([
       K(0.05, TOP + 0.011, -0.0825),
       K(0.051, TOP + 0.008, -0.094),
-      ...at.cable.map(([x, z]) => V(x, TOP + r, z)),
+      V(0.062, TOP + r, -0.001),
+      V(0.1, TOP + r, 0.005),
+      V(0.17, TOP + r, 0.009),
+      V(0.25, TOP + r, 0.024),
+      V(0.33, TOP + r, 0.037),
+      V(0.395, TOP + r, 0.038),
+      V(0.435, TOP + r, 0.034),
       L(-0.19, TOP + r + 0.001, -0.04),
       L(-0.175, TOP + 0.006, -0.04),
     ], r, scene);

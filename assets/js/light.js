@@ -19,7 +19,7 @@
 // here and the shader source (GLSL) are written from the same constants.
 
 export const PASSES = ["lamp", "monitor", "rest"];
-const VERSION = 2; // bump after re-rendering the frames
+const VERSION = 3; // bump after re-rendering the frames
 // The last checkpoint the saved frames go to (see CHECKPOINTS in playback.js).
 export const RENDERED_TO = 256;
 

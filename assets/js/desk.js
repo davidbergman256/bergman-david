@@ -9,7 +9,6 @@ import { lamp } from "./scene/lamp.js";
 import { violin } from "./scene/violin.js";
 import { poker } from "./scene/poker.js";
 import { notebook } from "./scene/notebook.js";
-import { layout } from "./scene/layout.js";
 import { cables } from "./scene/cables.js";
 
 // ---------------------------------------------------------------- the desk
@@ -96,7 +95,7 @@ function laptop(scene) {
   scene.add(g);
 }
 
-function keyboard(scene, z) {
+function keyboard(scene) {
   const g = new T.Group();
   mesh(new RoundedBoxGeometry(0.36, 0.02, 0.125, 2, 0.006), physical(0x2a2c30, 0.45), g, V(0, TOP + 0.01, 0));
   const groups = { cream: [], grey: [], accent: [] };
@@ -117,7 +116,8 @@ function keyboard(scene, z) {
   cap(0.143, -0.045 + 4 * pitch, 0.04, "grey");
   const mats = { cream: physical(0xe3ddd0, 0.5), grey: physical(0x6d7178, 0.5), accent: physical(0xd2633a, 0.45) };
   for (const k in groups) mesh(mergeGeometries(groups[k]), mats[k], g);
-  g.position.set(0.0, 0, z);
+  // pushed back toward the monitor: the violin lies in front of it
+  g.position.set(0.0, 0, 0.085);
   g.rotation.y = 0.04;
   scene.add(g);
 }
@@ -154,9 +154,7 @@ function speaker(scene, x, z, rotY, push = 0) {
 const TURN = Math.PI / 2;
 
 // Async because some parts load models from files.
-// arrangement: which of the trial arrangements to build (scene/layout.js).
-export async function buildDesk({ arrangement } = {}) {
-  const at = layout(arrangement);
+export async function buildDesk() {
   const scene = new T.Scene();
   scene.background = new T.Color(0x000000);
   // the faintest sky, so edges the lamp misses aren't entirely lost
@@ -173,13 +171,13 @@ export async function buildDesk({ arrangement } = {}) {
   desk(setup);
   monitor(setup);
   laptop(setup);
-  keyboard(setup, at.keyboard);
+  keyboard(setup);
   speaker(setup, -0.48, -0.2, 0.22);
   speaker(setup, 0.36, -0.22, -0.22);
   // the notebook lies open in the lamp's pool, in front of the left speaker
-  const [light] = await Promise.all([lamp(setup), violin(setup, at), notebook(setup, [-0.38, 0.15, 0.1])]);
-  poker(setup, at.poker);
-  cables(setup, at);
+  const [light] = await Promise.all([lamp(setup), violin(setup), notebook(setup, [-0.38, 0.15, 0.1])]);
+  poker(setup);
+  cables(setup);
 
   // floor: nearly black and matte, so the lamp's spill fades instead of
   // drawing a bright pool

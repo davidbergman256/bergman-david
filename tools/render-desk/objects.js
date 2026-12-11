@@ -23,7 +23,7 @@ try {
   renderer.setClearColor(0x000000, 1);
   document.body.append(renderer.domElement);
 
-  const { scene } = await buildDesk({ arrangement: new URLSearchParams(location.search).get("arrangement") });
+  const { scene } = await buildDesk();
   scene.background = null;
   scene.environment = null;
   const flat = (grey) => new T.MeshBasicMaterial({ color: new T.Color(grey / 255, grey / 255, grey / 255), side: T.DoubleSide, toneMapped: false });

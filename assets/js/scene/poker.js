@@ -1,5 +1,5 @@
 // Poker: a few stacks of clay chips, a small loose pile, two hole cards and
-// the deck's box, on the desk between the keyboard and the laptop.
+// the deck's box, on the desk between the left speaker and the monitor stand.
 //
 // Path tracer rules this file keeps: one material per mesh (no material
 // arrays, no geometry groups), MeshPhysical only, no blending. Every chip
@@ -821,18 +821,16 @@ function cards(parent) {
 // ---------------------------------------------------------------- the lot
 
 // The layout below was made around PIVOT; the whole lot is moved so PIVOT
-// lands on SPOT, between the monitor stand, the right speaker and the
-// keyboard, and turned by TURN to fit that wide, shallow space.
+// lands on SPOT, in the lamp's pool between the left speaker and the monitor
+// stand, and turned by TURN so the chips are nearest the camera.
 const PIVOT = V(0.305, 0, 0.208);
-const SPOT = V(0.235, 0, -0.045);
-const TURN = -Math.PI / 2;
+const SPOT = V(-0.31, 0, -0.115);
+const TURN = Math.PI;
 
-// at: [x, z, turn] to put the lot somewhere else (scene/layout.js).
-export function poker(parent, at) {
+export function poker(parent) {
   const scene = new T.Group();
-  const spot = at ? V(at[0], 0, at[1]) : SPOT, turn = at ? at[2] : TURN;
-  scene.rotation.y = turn;
-  scene.position.copy(spot).sub(PIVOT.clone().applyAxisAngle(V(0, 1, 0), turn));
+  scene.rotation.y = TURN;
+  scene.position.copy(SPOT).sub(PIVOT.clone().applyAxisAngle(V(0, 1, 0), TURN));
   parent.add(scene);
   const chips = new Chips(11);
   const many = (v, n) => Array(n).fill(v);

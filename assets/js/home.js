@@ -8,10 +8,10 @@
 // Some things on the desk answer the pointer: the lamp switches off and on,
 // the monitor brightens.
 
-import { CHECKPOINTS, frameAt, advance, format } from "./playback.js?v=33";
-import { PASSES, RENDERED_TO, passUrl, STILL_URL } from "./light.js?v=33";
-import { createView } from "./view.js?v=33";
-import { loadObjects } from "./objects.js?v=33";
+import { CHECKPOINTS, frameAt, advance, format } from "./playback.js?v=34";
+import { PASSES, RENDERED_TO, passUrl, STILL_URL } from "./light.js?v=34";
+import { createView } from "./view.js?v=34";
+import { loadObjects } from "./objects.js?v=34";
 
 const scene = document.querySelector("[data-scene]");
 const canvas = document.querySelector("[data-view]");

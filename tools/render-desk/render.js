@@ -54,7 +54,7 @@ renderer.toneMapping = T.AgXToneMapping;
 renderer.toneMappingExposure = 1.0;
 document.body.appendChild(renderer.domElement);
 
-const { scene, light } = await buildDesk({ arrangement: params.get("arrangement") });
+const { scene, light } = await buildDesk();
 const camera = makeCamera(W / H);
 if (params.get("clearcoat") === "off") {
   let n = 0;

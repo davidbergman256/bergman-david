@@ -710,18 +710,19 @@ function makeBow() {
 
 // ---------------------------------------------------------------- placing
 
-// at: where they lie (scene/layout.js).
-export async function violin(scene, at) {
+export async function violin(scene) {
   const { inst, contact } = makeViolin();
   const v = rest(inst, contact);
-  v.position.set(at.violin[0], TOP, at.violin[1]);
-  v.rotation.y = at.violin[2];
+  // along the desk's front edge, in front of the keyboard: its body in the
+  // lamp's pool, its scroll toward the laptop
+  v.position.set(-0.2, TOP, 0.27);
+  v.rotation.y = 0.02;
   v.userData.object = "violin"; // for the homepage's object map
   scene.add(v);
 
   const b = makeBow();
-  b.position.set(at.bow[0], TOP, at.bow[1]);
-  b.rotation.y = at.bow[2];
-  b.userData.object = "violin";
+  // behind the keyboard, from the monitor stand toward the back right corner
+  b.position.set(0.065, TOP, -0.025);
+  b.rotation.y = 0.16;
   scene.add(b);
 }

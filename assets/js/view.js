@@ -3,8 +3,8 @@
 // moves (parallax.js). One quad and seven textures, redrawn only when
 // something changes: no real load on any GPU.
 
-import { PASSES, GLSL } from "./light.js?v=33";
-import { DEPTH, disparity, offsetFor, sourceUV, EASE } from "./parallax.js?v=33";
+import { PASSES, GLSL } from "./light.js?v=34";
+import { DEPTH, disparity, offsetFor, sourceUV, EASE } from "./parallax.js?v=34";
 
 const VERTEX = `
 attribute vec2 corner;
