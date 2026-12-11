@@ -30,7 +30,7 @@ async function accessToken({ id, secret, refresh }) {
     },
     body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refresh }),
   });
-  if (!r.ok) throw new Error(`Spotify refused the refresh token (${r.status}). Run tools/song/token.mjs again and store the new one.`);
+  if (!r.ok) throw new Error(`Spotify refused the refresh token (${r.status}). Run tools/song/setup.mjs again.`);
   return (await r.json()).access_token;
 }
 

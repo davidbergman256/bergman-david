@@ -68,17 +68,15 @@ The speakers play David's most played track of the last four weeks, through Spot
 To set it up, once:
 
 1. At https://developer.spotify.com/dashboard create an app. Give it the redirect URI `http://127.0.0.1:8888/callback`, and choose "Web API" where it asks which APIs you will use.
-2. In a terminal, with the app's client ID and secret in place of the dots:
+2. In a terminal:
 
    ```bash
-   SPOTIFY_CLIENT_ID=… SPOTIFY_CLIENT_SECRET=… node tools/song/token.mjs
+   node tools/song/setup.mjs
    ```
 
-   Open the link it prints, allow it, and it prints a refresh token.
-3. In the repository's Settings → Secrets and variables → Actions, add three secrets: `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`.
-4. In the Actions tab, run "Song of the month" once by hand. From then on it runs daily.
+   Paste the app's client ID and client secret when it asks, and allow the app on the Spotify page it opens. It stores the three secrets the workflow needs (`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`) in the GitHub repository through the `gh` command and starts "Song of the month" once. From then on it runs daily.
 
-If the workflow starts failing with "Spotify refused the refresh token", do steps 2 and 3 again.
+If the workflow starts failing with "Spotify refused the refresh token", run step 2 again.
 
 ## The 3D libraries
 
