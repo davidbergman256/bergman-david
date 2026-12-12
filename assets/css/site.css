@@ -125,7 +125,12 @@ a:hover {
 /* The picture is 3:2, centered, and shown whole on a wide screen. On an
    upright one it is enlarged until the desk (--desk of its width, centered
    --mid of the way across) spans the screen, and the black to either side is
-   cut off. Its edges fade into the black so nothing marks where it ends. */
+   cut off. Its edges fade into the black so nothing marks where it ends.
+   The lit desk sits above the picture's middle (its own middle is 37% of
+   the way down), so the picture is lowered by --drop of its height: on a
+   wide screen until the desk is in the middle of the page, on an upright
+   one less, and on a phone only a little: there the picture is small and
+   the dark below it is not empty for long (the hint, the labels). */
 .scene {
   -webkit-tap-highlight-color: transparent;
   touch-action: pinch-zoom; /* a finger's swipe turns the desk (view.js) */
@@ -134,6 +139,19 @@ a:hover {
   --w: min(100vw / var(--desk), 150svh);
   --cut: max(0px, (var(--w) - 100vw) / 2);
   --shift: min(var(--w) * (0.5 - var(--mid)), var(--cut));
+  --drop: 12%;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .scene {
+    --drop: 8%; /* a tablet held upright: the picture is most of the height */
+  }
+}
+
+@media (max-aspect-ratio: 2/3) {
+  .scene {
+    --drop: 4%; /* a phone */
+  }
 }
 
 .scene img,
@@ -145,7 +163,7 @@ a:hover {
   width: var(--w);
   aspect-ratio: 3 / 2;
   height: auto;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, calc(-50% + var(--drop)));
 }
 
 .scene img,
