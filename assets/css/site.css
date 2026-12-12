@@ -85,7 +85,16 @@ a:hover {
   pointer-events: auto;
 }
 
+.who {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  color: var(--muted); /* the year beside the name, as quiet as the nav */
+  white-space: nowrap;
+}
+
 .name {
+  color: var(--ink);
   font-weight: 450;
 }
 
@@ -97,6 +106,17 @@ a:hover {
 
 .nav a[aria-current="page"] {
   color: var(--ink);
+}
+
+/* the narrowest phones: the name, the year and the nav only just fit */
+@media (max-width: 340px) {
+  .who {
+    gap: 0.5em;
+  }
+
+  .nav {
+    gap: 0.9em;
+  }
 }
 
 /* ---------------------------------------------------------------- home */
@@ -129,7 +149,9 @@ a:hover {
 /* The picture is 3:2, centered, and shown whole on a wide screen. On an
    upright one it is enlarged until the desk (--desk of its width, centered
    --mid of the way across) spans the screen, and the black to either side is
-   cut off. Its edges fade into the black so nothing marks where it ends.
+   cut off. --mid is where the lit things balance, not the desk's own middle
+   (0.42): at that the laptop's screen touched the right edge, and at this
+   it stops at the gutter. Its edges fade into the black so nothing marks where it ends.
    The lit desk sits above the picture's middle (its own middle is 37% of
    the way down), so the picture is lowered by --drop of its height: on a
    wide screen until the desk is in the middle of the page, on an upright
@@ -139,7 +161,7 @@ a:hover {
   -webkit-tap-highlight-color: transparent;
   touch-action: pinch-zoom; /* a finger's swipe turns the desk (view.js) */
   --desk: 0.64;
-  --mid: 0.42;
+  --mid: 0.45;
   --w: min(100vw / var(--desk), 150svh);
   --cut: max(0px, (var(--w) - 100vw) / 2);
   --shift: min(var(--w) * (0.5 - var(--mid)), var(--cut));
@@ -261,7 +283,7 @@ button.label:hover {
 @media (max-aspect-ratio: 1/1) {
   .label[data-for="speakers"] {
     left: calc(var(--w) / 2 - var(--shift) - 50vw + 4px) !important;
-    top: 22.5% !important;
+    top: 19% !important;
     width: 8.2em;
     transform: none;
     text-align: left;
@@ -326,10 +348,6 @@ button.label:hover {
   justify-self: end;
   display: flex;
   gap: 1.2em;
-  color: var(--faint);
-}
-
-.elsewhere a:hover {
   color: var(--muted);
 }
 
