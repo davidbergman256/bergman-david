@@ -13,12 +13,12 @@
 // link or button ([data-for] in index.html), shown while its thing is
 // pointed at, so a keyboard reaches everything a mouse does.
 
-import { loadObjects } from "./objects.js?v=44";
-import { PASSES, CLIPS_URL, clipUrl } from "./light.js?v=44";
-import { START, step } from "./pointing.js?v=44";
-import { CLIPS, FRAME, advance, frameOf, waits } from "./clips.js?v=44";
-import * as speakers from "./speakers.js?v=44";
-import { loadSong, openPlayer } from "./song.js?v=44";
+import { loadObjects } from "./objects.js?v=45";
+import { PASSES, CLIPS_URL, clipUrl } from "./light.js?v=45";
+import { START, step } from "./pointing.js?v=45";
+import { CLIPS, FRAME, advance, frameOf, waits } from "./clips.js?v=45";
+import * as speakers from "./speakers.js?v=45";
+import { loadSong, openPlayer } from "./song.js?v=45";
 
 // How much brighter a screen is while pointed at.
 const SCREEN_LIT = 1.8;
@@ -40,12 +40,14 @@ const SPEAKER_LABEL = { left: ["21.4%", "38%"], right: ["50.8%", "18.5%"] };
 const LINGER = 300;
 
 // view: the picture (view.js). calm: the visitor asked for no motion.
-// settled: resolves when the picture has finished loading.
+// size: which size of the clips to fetch (light.js). lazy: fetch each clip
+// only when it is first asked for. settled: resolves when the picture has
+// finished loading.
 // A finger has swiped once it has moved this far (px); the hint that
 // follows the first swipe stays this long (ms).
 const SWIPE_MIN = 30, HINT_STAYS = 6000;
 
-export async function touch(view, { calm, lazy, settled }) {
+export async function touch(view, { calm, size, lazy, settled }) {
   let objectAt;
   try {
     objectAt = await loadObjects();
@@ -110,7 +112,7 @@ export async function touch(view, { calm, lazy, settled }) {
     c.loading = Promise.all(
       PASSES.map(async (pass) => {
         const img = new Image();
-        img.src = clipUrl(name, pass);
+        img.src = clipUrl(name, pass, size);
         await img.decode();
         return [pass, img];
       }),

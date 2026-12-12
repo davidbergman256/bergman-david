@@ -53,6 +53,12 @@ export function speaker(scene, x, z, rotY) {
   woofer.position.set(0, y0 + WOOFER_Y, front);
   g.add(woofer);
   mesh(turned([[CONE + ROLL - 0.0005, 0], [CONE + ROLL + 0.0005, 0.0032], [CONE + ROLL + 0.0068, 0.0032], [CONE + ROLL + 0.0085, 0]]), trim, woofer);
+  // six socket screws hold the trim ring down
+  const screw = physical(0x1c1d20, 0.35, { metalness: 1 });
+  for (let i = 0; i < 6; i++) {
+    const a = ((i + 0.5) / 6) * Math.PI * 2, r = CONE + ROLL + 0.0037;
+    mesh(new T.CylinderGeometry(0.0021, 0.0021, 0.0012, 12), screw, woofer, V(r * Math.cos(a), r * Math.sin(a), 0.0036), [Math.PI / 2, 0, 0]);
+  }
   const roll = mesh(surround(0), rubber, woofer);
   // the cone, a little hollow, and the dome over its middle
   const cone = mesh(turned([[CONE, 0.0008], [0.048, -0.0068], [0.04, -0.0142], [0.031, -0.021], [0.022, -0.027]]), paper, woofer);
@@ -67,6 +73,11 @@ export function speaker(scene, x, z, rotY) {
   g.add(tweeter);
   mesh(turned([[0.042, 0], [0.04, 0.0014], [0.033, -0.0018], [0.025, -0.006], [0.0185, -0.0098], [0.016, -0.0105]]), physical(0x18181a, 0.38), tweeter).material.side = T.DoubleSide;
   mesh(new T.SphereGeometry(0.016, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2.4), physical(0x2a2b2e, 0.35, { sheen: 0.6, sheenRoughness: 0.4 }), tweeter, V(0, 0, -0.0148), [Math.PI / 2, 0, 0]);
+  // and four its horn's flange
+  for (let i = 0; i < 4; i++) {
+    const a = ((i + 0.5) / 4) * Math.PI * 2;
+    mesh(new T.CylinderGeometry(0.0019, 0.0019, 0.001, 12), screw, tweeter, V(0.0375 * Math.cos(a), 0.0375 * Math.sin(a), 0.0012), [Math.PI / 2, 0, 0]);
+  }
 
   g.position.set(x, 0, z);
   g.rotation.y = rotY;

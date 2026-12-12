@@ -3,14 +3,15 @@
 // or a finger moves (parallax.js). The picture is a sheet of small squares,
 // each corner pushed sideways by its depth, so near things slide over far
 // ones and what they uncover is filled by stretching the edge between them.
-// Six textures, redrawn only when something changes: no real load on any
-// GPU. Over it go the clips: the parts of the picture where something is
+// Six textures, redrawn only when something changes: no real load on most
+// GPUs (and where a sharp screen's worth of pixels is, it draws fewer: see
+// SLOW). Over it go the clips: the parts of the picture where something is
 // moving (clips.js), each the same sheet again, faded out toward the edges
 // of its place.
 
-import { PASSES, GLSL } from "./light.js?v=44";
-import { DEPTH, NOTHING, disparity, offsetFor, sourceUV, swipeTo, EASE, GRIP } from "./parallax.js?v=44";
-import { FRAME, FEATHER } from "./clips.js?v=44";
+import { PASSES, SIZES, GLSL } from "./light.js?v=45";
+import { DEPTH, NOTHING, disparity, offsetFor, sourceUV, swipeTo, EASE, GRIP } from "./parallax.js?v=45";
+import { FRAME, FEATHER } from "./clips.js?v=45";
 
 // The sheet: GRID squares across and down. A corner is `point`: where it is
 // in the picture (0…1, y up) and the depth of the nearest thing in the four
@@ -133,6 +134,11 @@ void main() {
   float inside = round > 0.5 ? ( 1.0 - length( q * 2.0 - 1.0 ) ) * 6.0 : min( edge.x, edge.y );
   gl_FragColor = vec4( toSRGB( agx( light ) ), alpha * smoothstep( 0.0, 1.0, inside ) );
 }`;
+// The canvas is as many pixels wide as the screen shows of it, up to the
+// largest picture there is; on a GPU that takes longer than SLOW ms a frame
+// over SLOW_FRAMES frames in a row while the picture turns, up to WIDE.
+// (SLOW is under 25 frames a second: a browser saving power draws 30.)
+const WIDEST = SIZES.l, WIDE = SIZES.m, SLOW = 40, SLOW_FRAMES = 8;
 const SAMPLERS = ["loLamp", "loMonitor", "loRest", "hiLamp", "hiMonitor", "hiRest"];
 const SPARE_UNIT = 6; // for reading a picture in, so no bound one is disturbed
 
@@ -407,16 +413,21 @@ export async function createView(canvas) {
     }
   }
 
+  let widest = WIDEST, slowFrames = 0, moving = false;
   function draw(now) {
     pending = false;
-    const k = 1 - Math.exp(-(now - last) / 1000 / ((finger ? GRIP : EASE) / 3));
+    const gap = now - last;
+    const k = 1 - Math.exp(-gap / 1000 / ((finger ? GRIP : EASE) / 3));
     last = now;
     shown.x += (pointer.x - shown.x) * Math.min(1, k);
     shown.y += (pointer.y - shown.y) * Math.min(1, k);
     if (!lo) return;
 
+    // (a frame right after the last one: `gap` is how long this GPU takes)
+    if (moving && gap < 250) slowFrames = gap > SLOW ? slowFrames + 1 : 0;
+    if (slowFrames >= SLOW_FRAMES) widest = WIDE;
     const dpr = Math.min(devicePixelRatio, 2);
-    const W = Math.min(1920, Math.round(canvas.clientWidth * dpr)), H = Math.round((W * 2) / 3);
+    const W = Math.min(widest, Math.round(canvas.clientWidth * dpr)), H = Math.round((W * 2) / 3);
     if (canvas.width !== W || canvas.height !== H) [canvas.width, canvas.height] = [W, H];
     gl.viewport(0, 0, W, H);
 
@@ -437,7 +448,8 @@ export async function createView(canvas) {
       canvas.dispatchEvent(new Event("drawn"));
     }
 
-    if (Math.abs(pointer.x - shown.x) + Math.abs(pointer.y - shown.y) > 0.001) request();
+    moving = Math.abs(pointer.x - shown.x) + Math.abs(pointer.y - shown.y) > 0.001;
+    if (moving) request();
   }
   function request() {
     if (pending) return;
@@ -503,6 +515,8 @@ export async function createView(canvas) {
       overlays = list;
       request();
     },
+    // The widest picture this GPU takes (its largest texture, in pixels).
+    limit: gl.getParameter(gl.MAX_TEXTURE_SIZE),
     // The depth map at a point of the picture (0…1 from its top left).
     depth: depthAt,
     // The point of the picture (0…1 from its top left) now drawn under a

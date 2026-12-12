@@ -16,41 +16,48 @@
     <meta name="theme-color" content="#050506" />
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/assets/fonts/mozilla-text.woff2" as="font" type="font/woff2" crossorigin />
-    <!-- the finished picture, one file per group of lights (light.js), and
-         what the page needs to draw it: fetched at once, not when the
-         scripts get round to asking -->
-    <link rel="preload" as="image" href="/assets/desk/lamp-4096.webp?v=8" fetchpriority="high" />
-    <link rel="preload" as="image" href="/assets/desk/monitor-4096.webp?v=8" fetchpriority="high" />
-    <link rel="preload" as="image" href="/assets/desk/rest-4096.webp?v=8" fetchpriority="high" />
-    <link rel="preload" as="image" href="/assets/desk/depth.webp?v=6" />
-    <!-- the render's first sample, for the second the picture takes to come
-         in; not on a slow connection or without motion (as in home.js) -->
+    <!-- The desk's picture: one file per group of lights (light.js), at the
+         size this screen can show (sizeFor there; the picture is laid out
+         as in site.css). Asked for here, at once, not when the scripts get
+         round to it; home.js reads the choice back. With it, at low
+         priority, the render's first sample, for the second the picture
+         takes to come in: not on a slow or metered connection or for a
+         visitor who asked for no motion. -->
     <script>
       (() => {
         const c = navigator.connection;
-        if (c?.saveData || /(^|-)(2g|3g)$/.test(c?.effectiveType ?? "") || !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
-        for (const pass of ["lamp", "monitor", "rest"]) {
+        const slow = c?.saveData || /(^|-)(2g|3g)$/.test(c?.effectiveType ?? "");
+        const pixels = Math.min(innerWidth / 0.64, innerHeight * 1.5) * Math.min(devicePixelRatio, 2);
+        // (the largest never on a slow connection; `downlink` is no help: a
+        // browser that has measured nothing yet says 1.5 on any line)
+        const size = pixels <= 1584 ? "s" : pixels <= 2112 || slow ? "m" : "l";
+        const first = slow || !matchMedia("(prefers-reduced-motion: no-preference)").matches ? "" : size === "s" ? "s" : "m";
+        Object.assign(document.documentElement.dataset, { size, first });
+        const fetch = (file, priority) => {
           const link = document.createElement("link");
           link.rel = "preload";
           link.as = "image";
-          link.fetchPriority = "low"; // after the finished picture
-          link.href = `/assets/desk/${pass}-0001.webp?v=8`;
+          link.fetchPriority = priority;
+          link.href = `/assets/desk/${file}.webp?v=9`;
           document.head.append(link);
-        }
+        };
+        for (const pass of ["lamp", "monitor", "rest"]) fetch(`${pass}-4096-${size}`, "high");
+        if (first) for (const pass of ["lamp", "monitor", "rest"]) fetch(`${pass}-0001-${first}`, "low");
       })();
     </script>
-    <link rel="stylesheet" href="/assets/css/site.css?v=44" />
-    <script type="module" src="/assets/js/home.js?v=44"></script>
-    <link rel="modulepreload" href="/assets/js/playback.js?v=44" />
-    <link rel="modulepreload" href="/assets/js/light.js?v=44" />
-    <link rel="modulepreload" href="/assets/js/view.js?v=44" />
-    <link rel="modulepreload" href="/assets/js/touch.js?v=44" />
-    <link rel="modulepreload" href="/assets/js/parallax.js?v=44" />
-    <link rel="modulepreload" href="/assets/js/clips.js?v=44" />
-    <link rel="modulepreload" href="/assets/js/objects.js?v=44" />
-    <link rel="modulepreload" href="/assets/js/pointing.js?v=44" />
-    <link rel="modulepreload" href="/assets/js/speakers.js?v=44" />
-    <link rel="modulepreload" href="/assets/js/song.js?v=44" />
+    <link rel="preload" as="image" href="/assets/desk/depth.webp?v=6" />
+    <link rel="stylesheet" href="/assets/css/site.css?v=45" />
+    <script type="module" src="/assets/js/home.js?v=45"></script>
+    <link rel="modulepreload" href="/assets/js/playback.js?v=45" />
+    <link rel="modulepreload" href="/assets/js/light.js?v=45" />
+    <link rel="modulepreload" href="/assets/js/view.js?v=45" />
+    <link rel="modulepreload" href="/assets/js/touch.js?v=45" />
+    <link rel="modulepreload" href="/assets/js/parallax.js?v=45" />
+    <link rel="modulepreload" href="/assets/js/clips.js?v=45" />
+    <link rel="modulepreload" href="/assets/js/objects.js?v=45" />
+    <link rel="modulepreload" href="/assets/js/pointing.js?v=45" />
+    <link rel="modulepreload" href="/assets/js/speakers.js?v=45" />
+    <link rel="modulepreload" href="/assets/js/song.js?v=45" />
     <noscript><style>.nines::before { content: "99.84%"; }</style></noscript>
   </head>
   <body>
@@ -65,7 +72,7 @@
     <div class="scene" data-scene>
       <img data-still alt="" />
       <canvas data-view role="img" aria-label="A desk in the dark under one lamp: a monitor, a laptop, speakers, a keyboard, an open notebook, a violin, poker chips and cards."></canvas>
-      <noscript><img src="/assets/desk/still.webp?v=8" alt="A desk in the dark under one lamp." /></noscript>
+      <noscript><img src="/assets/desk/still.webp?v=9" alt="A desk in the dark under one lamp." /></noscript>
 
       <!-- What a click on each thing does, as real links and buttons. Each
            shows while its thing is pointed at (touch.js) or has the focus.

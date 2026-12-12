@@ -9,7 +9,8 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq >/dev/null
 apt-get install -y -qq nodejs libegl1 libgles2 libvulkan1 libgl1 curl ca-certificates fonts-liberation >/dev/null
 if ! command -v google-chrome >/dev/null; then
-  curl -fsSL -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+  # (a machine that cannot reach this within 20 s never will: rent another)
+  curl -fsSL --connect-timeout 20 -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
   apt-get install -y -qq /tmp/chrome.deb >/dev/null
 fi
 node --version

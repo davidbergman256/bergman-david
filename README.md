@@ -25,12 +25,12 @@ On a phone the first tap on a thing points at it and a second tap clicks it. A s
 
 How the picture is made:
 
-- The scene is `assets/js/desk.js` and `assets/js/scene/`. It is rendered three times, once per group of lights (lamp, monitor, the rest), and saved twice in linear light: after its first sample (`assets/desk/lamp-0001.webp` …) and finished, at 4096 (`lamp-4096.webp` …). The page adds the three up (`assets/js/light.js`, `view.js`), which is how the lamp can go off and the monitor brighten after the fact.
+- The scene is `assets/js/desk.js` and `assets/js/scene/`. It is rendered three times, once per group of lights (lamp, monitor, the rest), and saved twice in linear light: after its first sample (`assets/desk/lamp-0001-m.webp` …) and finished, at 4096 (`lamp-4096-m.webp` …). Each is kept at three sizes, 1440, 1920 and 2880 pixels wide (`-s`, `-m`, `-l`), and so is each clip; the page fetches the one its screen can show (`sizeFor` in `assets/js/light.js`; `index.html` makes the same choice in its head so the files are on their way before any script has loaded). The picture is traced once, at the largest size, and the smaller ones are that averaged down (`tools/render-desk/sizes.js`), which also takes out the fireflies: single pixels far brighter than everything round them. The page adds the three up (`assets/js/light.js`, `view.js`), which is how the lamp can go off and the monitor brighten after the fact.
 - The haze in the lamp's beam is the one thing not traced with the rest: at any number of samples worth waiting for it comes out as bright dots. It is traced on its own, small and for much longer, blurred, and added to the lamp's pictures (`tools/render-desk/hazemap.js` says how).
 - What moves is a clip (`assets/js/clips.js`): the part of the picture around a thing, rendered with the thing at each step of its motion, and drawn over the picture.
 - `assets/desk/objects.png` says what the pointer is over. `depth.webp` is how far each part of the picture is from the camera (black: nothing there); the picture is drawn as a sheet of small squares pushed sideways by it, so the desk turns a little as the pointer moves, and more under a finger (`assets/js/parallax.js`, `view.js`). In a clip of something lifted, the thing itself (wherever the clip differs from the picture at rest) turns in one piece at its own depth, and what is behind it follows the map as usual. A small light in the scene marked `userData.glows` (the power strip's switch) gets one depth for itself and its glow in the map, so it keeps its shape. The lamp's beam is haze, not a surface, so the map gives the dark it crosses a depth too, running smoothly between the shade, the speaker and the monitor: the beam turns with them instead of being stretched between them.
 
-To render it again after changing the scene or the camera (a Mac with Chrome; about forty minutes for the haze, an hour and a quarter for the frames and some four hours for the clips, with the Mac hard to use meanwhile; see below for doing it on rented machines instead):
+To render it again after changing the scene or the camera (a Mac with Chrome; about forty minutes for the haze and several hours each for the frames and the clips, with the Mac hard to use meanwhile; see below for doing it on rented machines instead):
 
 ```bash
 node tools/render-desk/serve.mjs
@@ -56,15 +56,15 @@ tools/render-desk/render.sh
 tools/render-desk/render.sh clips.html
 ```
 
-The same on a rented Linux machine with an NVIDIA card (the frames take about a quarter of an hour on an RTX 4090). Copy the repo there, without `tools/render-desk/previews`, and in its folder:
+The same on a rented Linux machine with an NVIDIA card (the frames take about twenty minutes on an RTX 4090, the clips about an hour and a half between them). Copy the repo there, without `tools/render-desk/previews`, and in its folder:
 
 ```bash
 tools/render-desk/linux-setup.sh
 ```
 
-That installs Node and Chrome and starts the server; then run `render.sh` as above and copy `assets/desk` (and `tools/render-desk/haze.bin`, if the haze was rendered there) back. The clips can be shared out over several machines, one `render.sh clips.html "samples=2048&only=NAME,NAME"` each: copy back each machine's `clip-NAME-*.webp`, and `clips.json` from any one of them (the places in it don't depend on the machine). Render the frames and the clips on the same kind of machine, so a clip's crop matches the picture round it.
+That installs Node and Chrome and starts the server; then run `render.sh` as above and copy `assets/desk` (and `tools/render-desk/haze.bin`, if the haze was rendered there) back. The clips can be shared out over several machines, one `render.sh clips.html "only=NAME,NAME"` each: copy back each machine's `clip-NAME-*.webp`, then write `clips.json` for all of them with `render.sh clips.html index` (it traces nothing). If the passes were rendered apart too (`render.sh index.html "pass=lamp&nostill"`), open `http://127.0.0.1:4100/tools/render-desk/still.html` afterwards to make the still. Render the frames and the clips on the same kind of machine, so a clip's crop matches the picture round it.
 
-Then bump `VERSION` in `assets/js/light.js` and the `?v=` of `objects.png`, `depth.webp` and the three preloaded frames in `index.html`, so nobody is shown the old ones. `http://127.0.0.1:4100/tools/render-desk/model.html` shows the scene live, for working on it; `tools/render-desk/snap.sh` takes pictures of that view.
+Then bump `VERSION` in `assets/js/light.js`, the same number in `index.html` (the script in its head and the `<noscript>` still; a test checks they agree) and the `?v=` of `objects.png` and `depth.webp`, so nobody is shown the old ones. `http://127.0.0.1:4100/tools/render-desk/model.html` shows the scene live, for working on it; `tools/render-desk/snap.sh` takes pictures of that view.
 
 The notebook's handwriting is a post (`POST` in `assets/js/scene/notebook.js`), drawn into the render: to show another, change it there and render again.
 

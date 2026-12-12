@@ -24,10 +24,10 @@ export function hazeFor(scene, haze, pass) {
   else scene.add(haze);
 }
 
-// Loads the map. Returns add(floats, at): adds the haze to a part of the
-// picture, where floats is that part as the tracer gives it (RGBA, bottom
-// row first) and at is where it sits in the picture ({ x, y, w, h } in
-// FRAME's pixels).
+// Loads the map. Returns add(floats, at, per): adds the haze to a part of
+// the picture, where floats is that part as the tracer gives it (RGBA,
+// bottom row first), at is where it sits in the picture ({ x, y, w, h } in
+// FRAME's pixels) and per is how many of floats' pixels make one of those.
 export async function loadHaze() {
   const r = await fetch(HAZE.url, { cache: "no-store" });
   if (!r.ok) throw new Error("no haze map: make it first with tools/render-desk/render.sh haze.html");
@@ -35,14 +35,15 @@ export async function loadHaze() {
   if (codes.length !== HAZE.w * HAZE.h * 3) throw new Error(`the haze map is ${codes.length} numbers, not ${HAZE.w}×${HAZE.h}×3`);
   const map = Float32Array.from(codes, unpack);
   const sx = HAZE.w / FRAME.w, sy = HAZE.h / FRAME.h;
-  return function add(floats, at) {
-    for (let py = 0; py < at.h; py++) {
+  return function add(floats, at, per = 1) {
+    const w = at.w * per, h = at.h * per;
+    for (let py = 0; py < h; py++) {
       // between the map's pixel centers, held at its edges
-      const v = Math.min(HAZE.h - 1, Math.max(0, (at.y + py + 0.5) * sy - 0.5));
+      const v = Math.min(HAZE.h - 1, Math.max(0, (at.y + (py + 0.5) / per) * sy - 0.5));
       const y0 = Math.floor(v), y1 = Math.min(HAZE.h - 1, y0 + 1), fy = v - y0;
-      let to = (at.h - 1 - py) * at.w * 4;
-      for (let px = 0; px < at.w; px++, to += 4) {
-        const u = Math.min(HAZE.w - 1, Math.max(0, (at.x + px + 0.5) * sx - 0.5));
+      let to = (h - 1 - py) * w * 4;
+      for (let px = 0; px < w; px++, to += 4) {
+        const u = Math.min(HAZE.w - 1, Math.max(0, (at.x + (px + 0.5) / per) * sx - 0.5));
         const x0 = Math.floor(u), x1 = Math.min(HAZE.w - 1, x0 + 1), fx = u - x0;
         const a = (y0 * HAZE.w + x0) * 3, b = (y0 * HAZE.w + x1) * 3, c = (y1 * HAZE.w + x0) * 3, d = (y1 * HAZE.w + x1) * 3;
         for (let k = 0; k < 3; k++) {

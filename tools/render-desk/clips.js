@@ -2,23 +2,27 @@
 // clips.js), the part of the picture around it, with the thing at each step
 // of its motion, once per group of lights like the main render (render.js).
 // Only that part is traced: the camera is the homepage's, offset to the crop.
-// Saves, through serve.mjs, clip-NAME-PASS.webp (every frame of a clip side
-// by side in a grid, in linear light) and clips.json (where each clip sits in
-// the picture). Run after the main render, and again whenever the scene or
-// the camera changes. Like the main render, the lamp's pass is traced
-// without the haze and gets it from the haze map (hazemap.js).
+// Saves, through serve.mjs, clip-NAME-PASS-SIZE.webp (every frame of a clip
+// side by side in a grid, in linear light, at each size the page uses:
+// sizes.js) and clips.json (where each clip sits in the picture). Run after
+// the main render, and again whenever the scene or the camera changes. Like
+// the main render, the lamp's pass is traced without the haze and gets it
+// from the haze map (hazemap.js).
 // ?samples=N  samples per frame (default 1024)
 // ?only=NAME,NAME  renders those clips alone and keeps the others' entries
 // ?pass=NAME  renders that pass alone and leaves the other passes' files
 // ?clearcoat=off  as in render.js; use it if the main render did
 // ?dry  logs where each clip would sit in the picture and renders nothing
+// ?index  saves clips.json for every clip and renders nothing (after clips
+//         rendered on several machines, each with its own clips.json)
 
 import * as T from "/assets/vendor/three-pt.js";
 import { buildDesk, makeCamera } from "/assets/js/desk.js";
-import { PASSES, encode } from "/assets/js/light.js";
+import { PASSES, SIZES, encode } from "/assets/js/light.js";
 import { only } from "/assets/js/scene/passes.js";
 import { CLIPS, FRAME, MARGIN, grid } from "/assets/js/clips.js";
 import { hazeFor, loadHaze } from "./hazemap.js";
+import { PER_FRAME, shrinks, shrink, despeckle, screens } from "./sizes.js";
 
 const log = (msg) => fetch("/log", { method: "POST", body: `[clips] ${msg}` }).catch(() => {});
 const fail = (e) => {
@@ -61,10 +65,11 @@ const put = async (name, body) => {
   const r = await fetch(`/save/${name}`, { method: "PUT", body });
   if (!r.ok) throw new Error(`save ${name}: ${r.status}`);
 };
-const webp = async (canvas) => (await fetch(canvas.toDataURL("image/webp", 0.92))).blob();
+const webp = async (canvas) => (await fetch(canvas.toDataURL("image/webp", 0.9))).blob();
 
 // Where a thing is in the picture over its whole motion: the box round it at
-// every step, seen from the camera, plus the margin. Whole pixels, even sizes.
+// every step, seen from the camera, plus the margin. Every number a multiple
+// of 4, so the crop is whole pixels at each size the page uses.
 function place(clip) {
   camera.clearViewOffset(); // the last clip's crop
   camera.updateMatrixWorld(true);
@@ -88,9 +93,9 @@ function place(clip) {
   }
   pose[clip.pose](0);
   const m = clip.margin ?? MARGIN;
-  const x = Math.max(0, Math.floor(x0 - m)), y = Math.max(0, Math.floor(y0 - m));
-  const even = (n) => n + (n & 1);
-  const w = Math.min(FRAME.w - x, even(Math.ceil(x1 + m) - x)), h = Math.min(FRAME.h - y, even(Math.ceil(y1 + m) - y));
+  const down = (n) => Math.floor(n / 4) * 4, up = (n) => Math.ceil(n / 4) * 4;
+  const x = Math.max(0, down(x0 - m)), y = Math.max(0, down(y0 - m));
+  const w = Math.min(FRAME.w - x, up(x1 + m - x)), h = Math.min(FRAME.h - y, up(y1 + m - y));
   return { x, y, w, h };
 }
 
@@ -108,6 +113,14 @@ if (params.has("dry")) {
   document.title = "done";
   await new Promise(() => {}); // render.sh closes the page
 }
+if (params.has("index")) {
+  const all = {};
+  for (const [name, clip] of Object.entries(CLIPS)) all[name] = { ...place(clip), frames: clip.values.length, ...grid(clip.values.length) };
+  await put("clips.json", JSON.stringify({ samples: SAMPLES, clips: all }, null, 1));
+  log("saved clips.json for every clip");
+  document.title = "done";
+  await new Promise(() => {});
+}
 
 for (const name of names) {
   const clip = CLIPS[name];
@@ -116,17 +129,23 @@ for (const name of names) {
   const frames = clip.values.length, { cols, rows } = grid(frames);
   log(`${name}: ${at.w}×${at.h} at ${at.x},${at.y}, ${frames} frames, ${SAMPLES} samples`);
 
-  renderer.setSize(at.w, at.h, false);
-  camera.setViewOffset(FRAME.w, FRAME.h, at.x, at.y, at.w, at.h);
-  const floats = new Float32Array(at.w * at.h * 4);
-  const sheets = Object.fromEntries(
-    passes.map((pass) => {
+  // traced at the largest size: W by H pixels for the crop's w by h
+  const W = at.w * PER_FRAME, H = at.h * PER_FRAME;
+  renderer.setSize(W, H, false);
+  camera.setViewOffset(FRAME.w * PER_FRAME, FRAME.h * PER_FRAME, at.x * PER_FRAME, at.y * PER_FRAME, W, H);
+  const onScreen = screens(scene, camera, W, H);
+  const floats = new Float32Array(W * H * 4);
+  // a picture per pass and size: the frames side by side
+  const sheets = {};
+  for (const pass of passes) {
+    for (const size of Object.keys(SIZES)) {
       const c = document.createElement("canvas");
-      c.width = cols * at.w;
-      c.height = rows * at.h;
-      return [pass, c];
-    }),
-  );
+      c.width = (cols * W) / shrinks(size);
+      c.height = (rows * H) / shrinks(size);
+      sheets[`${pass}-${size}`] = c;
+    }
+  }
+  let specks = 0;
 
   for (let f = 0; f < frames; f++) {
     pose[clip.pose](clip.values[f]);
@@ -149,27 +168,32 @@ for (const name of names) {
       }
       status.textContent = `${name} frame ${f + 1}/${frames} ${pass} · ${seconds()} s`;
       if (pt.target.texture.type !== T.FloatType) throw new Error("the tracer's target isn't float");
-      if (pt.target.width !== at.w || pt.target.height !== at.h) throw new Error(`the tracer drew ${pt.target.width}×${pt.target.height}, not the crop`);
-      renderer.readRenderTargetPixels(pt.target, 0, 0, at.w, at.h, floats);
-      if (pass === "lamp") addHaze(floats, at);
-      // into its cell of the sheet, top row first, as log light
-      const g = sheets[pass].getContext("2d");
-      const img = g.createImageData(at.w, at.h), d = img.data;
-      for (let y = 0; y < at.h; y++) {
-        let from = (at.h - 1 - y) * at.w * 4, to = y * at.w * 4;
-        for (let x = 0; x < at.w; x++, from += 4, to += 4) {
-          d[to] = Math.round(encode(floats[from]) * 255);
-          d[to + 1] = Math.round(encode(floats[from + 1]) * 255);
-          d[to + 2] = Math.round(encode(floats[from + 2]) * 255);
-          d[to + 3] = 255;
+      if (pt.target.width !== W || pt.target.height !== H) throw new Error(`the tracer drew ${pt.target.width}×${pt.target.height}, not the crop`);
+      renderer.readRenderTargetPixels(pt.target, 0, 0, W, H, floats);
+      if (pass === "lamp") addHaze(floats, at, PER_FRAME);
+      specks += despeckle(floats, W, H, onScreen);
+      // into its cell of each size's sheet, top row first, as log light
+      for (const size of Object.keys(SIZES)) {
+        const { data, w, h } = shrink(floats, W, H, shrinks(size));
+        const g = sheets[`${pass}-${size}`].getContext("2d");
+        const img = g.createImageData(w, h), d = img.data;
+        for (let y = 0; y < h; y++) {
+          let from = (h - 1 - y) * w * 4, to = y * w * 4;
+          for (let x = 0; x < w; x++, from += 4, to += 4) {
+            d[to] = Math.round(encode(data[from]) * 255);
+            d[to + 1] = Math.round(encode(data[from + 1]) * 255);
+            d[to + 2] = Math.round(encode(data[from + 2]) * 255);
+            d[to + 3] = 255;
+          }
         }
+        g.putImageData(img, (f % cols) * w, Math.floor(f / cols) * h);
       }
-      g.putImageData(img, (f % cols) * at.w, Math.floor(f / cols) * at.h);
     }
     log(`${name} frame ${f + 1}/${frames} at ${seconds()} s`);
   }
   pose[clip.pose](0);
-  for (const pass of passes) await put(`clip-${name}-${pass}.webp`, await webp(sheets[pass]));
+  log(`${name}: ${specks} fireflies taken out`);
+  for (const key in sheets) await put(`clip-${name}-${key}.webp`, await webp(sheets[key]));
   index[name] = { ...at, frames, cols, rows };
 }
 
