@@ -335,8 +335,16 @@ What follows from it:
 - The depth map is saved lossless, with hard edges, and black where there
   is nothing (it used to hold the camera's focus depth there, which now
   would hide the laptop as it slid behind "nothing").
-- A clip of something lifted is drawn at one depth, the thing's own, going
-  over to the map's depths toward the edges of its crop: the chips float
-  in front of the monitor's foot, and shifted by the map there they tore.
+- In a clip of something lifted, the thing is drawn at one depth, its own:
+  the chips float in front of the monitor's foot, and shifted by the map
+  there they tore. First the whole crop moved at that depth, which bent the
+  monitor's stand wherever it showed inside a crop. Now only the thing
+  does: the page compares each frame of a clip with the picture at rest,
+  at a quarter of the size, and where they differ is the thing (and its
+  shadow). The rest of the crop follows the map.
+- The power strip's red switch squashed and stretched as the desk turned:
+  its glow is one patch in the picture but several depths in the map (the
+  switch, the strip, nothing, the desk's leg in front). The depth map now
+  writes everything within 5 cm of it at one depth, the nearest there.
 - The floor stays out of the depth map. In it, the black under the desk
   slid a long way and dragged the lamp's beam along.

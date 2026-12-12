@@ -54,28 +54,52 @@ void main() {
   gl_FragColor = vec4( toSRGB( agx( light ) ), 1.0 );
 }`;
 
-// A clip's sheet. A clip of something lifted (`own` is that thing's depth)
-// moves in one piece, at that depth: the thing is no longer where the depth
-// map has it, and shifted by the map it would tear on whatever edges it has
-// risen in front of. Toward the edges of its place it goes over to the
-// map's depths, to meet the picture around it. Other clips (own 0) follow
-// the map throughout. `spot` and `feather` are the fragment shader's
-// `place` and `fade`.
+// A clip's sheet. In a clip of something lifted (`own` is that thing's
+// depth in the map) the thing is no longer where the depth map has it, and
+// shifted by the map it would tear on whatever it has risen in front of. So
+// where the clip's frame differs from the picture at rest (`lifted`, a
+// small picture laid out like the clip's: see liftedMask), a corner is at
+// least as near as the thing; elsewhere it follows the map, as do other
+// clips (own 0) throughout. Without `lifted` (no such picture yet, or a GPU
+// that can't read one here) the whole of the clip's place moves at the
+// thing's depth, going over to the map's toward its edges. `spot`,
+// `feather`, `fromA`, `fromB` and `mixed` are the fragment shader's `place`,
+// `fade`, `cellA`, `cellB` and `blend`.
 const CLIP_VERTEX = `
 attribute vec3 point;
 uniform vec2 offset, feather;
-uniform vec4 spot;
-uniform float focus, nothing, own;
+uniform vec4 spot, fromA, fromB;
+uniform float focus, nothing, own, mixed, masked;
+#ifdef LIFTED
+uniform sampler2D lifted;
+#endif
 varying vec2 uv;
 void main() {
   uv = point.xy;
-  vec2 q = (point.xy - spot.xy) / spot.zw;
-  vec2 edge = min(q, 1.0 - q) / feather;
-  float whole = own > 0.0 ? smoothstep(1.0, 3.0, min(edge.x, edge.y)) : 0.0;
-  float d = mix(point.z, own, whole);
+  float d = point.z;
+  if (own > 0.0) {
+    vec2 q = (point.xy - spot.xy) / spot.zw;
+    vec2 edge = min(q, 1.0 - q) / feather;
+    float inside = min(edge.x, edge.y);
+    float thing = smoothstep(1.0, 3.0, inside);
+#ifdef LIFTED
+    if (masked > 0.5) {
+      vec2 at = clamp(q, 0.0, 1.0);
+      thing = smoothstep(0.5, 1.5, inside)
+        * mix(texture2D(lifted, fromA.xy + at * fromA.zw).r, texture2D(lifted, fromB.xy + at * fromB.zw).r, mixed);
+    }
+#endif
+    d = mix(d, max(d, own), thing);
+  }
   vec2 at = point.xy + offset * ((d > nothing ? d : focus) - focus);
   gl_Position = vec4(at * 2.0 - 1.0, 0.99 - 1.98 * d, 1.0);
 }`;
+// The pictures at rest must be this many samples in before a clip is
+// compared with them: before that the difference is all grain.
+const MASK_FROM = 256;
+// The comparison is made at 1/MASK_SCALE of the size, where grain has
+// mostly averaged out; MASK_OVER (of 255) is a real difference.
+const MASK_SCALE = 4, MASK_OVER = 14;
 
 // A clip over the picture: its sheet, showing its part of the picture from
 // two of the clip's frames, mixed. `place`
@@ -154,7 +178,9 @@ export async function createView(canvas) {
     gl.linkProgram(p);
     return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null;
   };
-  const program = link(VERTEX, FRAGMENT), clipProgram = link(CLIP_VERTEX, CLIP_FRAGMENT);
+  // can a vertex shader read a picture here? (nearly everywhere)
+  const canMask = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) > 0;
+  const program = link(VERTEX, FRAGMENT), clipProgram = link((canMask ? "#define LIFTED\n" : "") + CLIP_VERTEX, CLIP_FRAGMENT);
   if (!program) return null;
 
   // The sheet, as one strip per row of squares, bottom row first; a row's
@@ -221,7 +247,7 @@ export async function createView(canvas) {
   // picture's lower checkpoint otherwise sits (bind() puts that back).
   const cu = clipProgram
     ? Object.fromEntries(
-        ["cLamp", "cMonitor", "cRest", "focus", "nothing", "own", "spot", "feather", "lamp", "monitor", "rest", "blend", "alpha", "offset", "fade", "round", "place", "cellA", "cellB"].map((name) => [name, gl.getUniformLocation(clipProgram, name)]),
+        ["cLamp", "cMonitor", "cRest", "focus", "nothing", "own", "spot", "feather", "fromA", "fromB", "mixed", "masked", "lifted", "lamp", "monitor", "rest", "blend", "alpha", "offset", "fade", "round", "place", "cellA", "cellB"].map((name) => [name, gl.getUniformLocation(clipProgram, name)]),
       )
     : null;
   if (cu) {
@@ -229,10 +255,67 @@ export async function createView(canvas) {
     ["cLamp", "cMonitor", "cRest"].forEach((name, unit) => gl.uniform1i(cu[name], unit));
     gl.uniform1f(cu.focus, disparity(DEPTH.focus));
     gl.uniform1f(cu.nothing, NOTHING);
+    if (canMask) gl.uniform1i(cu.lifted, 3);
     gl.useProgram(program);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   }
   const clipTextures = new Map(); // clip name -> [lamp, monitor, rest]
+  // Where each of a clip's frames differs from the picture at rest, which
+  // is where the lifted thing (or its shadow) is: a picture laid out like
+  // the clip's, MASK_SCALE times smaller, white there. `rest` is the
+  // checkpoint to compare with.
+  const masks = new Map(); // clip name -> { n: rest's samples, texture }
+  function liftedMask(c, rest) {
+    const mw = Math.ceil(c.w / MASK_SCALE), mh = Math.ceil(c.h / MASK_SCALE), W = c.cols * mw, H = c.rows * mh;
+    const cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = H;
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingQuality = "high";
+    const differs = new Uint8Array(W * H);
+    for (const pass of PASSES) {
+      g.drawImage(c.images[pass], 0, 0, W, H);
+      const a = g.getImageData(0, 0, W, H).data;
+      const k = rest[pass].naturalWidth / FRAME.w;
+      g.drawImage(rest[pass], c.x * k, c.y * k, c.w * k, c.h * k, 0, 0, mw, mh);
+      const b = g.getImageData(0, 0, mw, mh).data;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = (y * W + x) * 4, j = ((y % mh) * mw + (x % mw)) * 4;
+          const d = Math.max(Math.abs(a[i] - b[j]), Math.abs(a[i + 1] - b[j + 1]), Math.abs(a[i + 2] - b[j + 2]));
+          if (d > MASK_OVER) differs[y * W + x] = 1;
+        }
+      }
+    }
+    // Within each frame: drop specks (what grain is left), then grow what
+    // remains by two, so the thing's own edge is well inside.
+    const spread = (from, reach, all) => {
+      const to = new Uint8Array(W * H);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const x0 = x - (x % mw), y0 = y - (y % mh);
+          let v = all ? 1 : 0;
+          for (let dy = -reach; dy <= reach; dy++) {
+            for (let dx = -reach; dx <= reach; dx++) {
+              const xx = Math.min(x0 + mw - 1, Math.max(x0, x + dx)), yy = Math.min(y0 + mh - 1, Math.max(y0, y + dy));
+              const on = from[yy * W + xx];
+              v = all ? v & on : v | on;
+            }
+          }
+          to[y * W + x] = v;
+        }
+      }
+      return to;
+    };
+    const mask = spread(spread(differs, 1, true), 3, false);
+    const out = g.createImageData(W, H);
+    for (let i = 0; i < W * H; i++) {
+      out.data[i * 4] = out.data[i * 4 + 1] = out.data[i * 4 + 2] = mask[i] * 255;
+      out.data[i * 4 + 3] = 255;
+    }
+    g.putImageData(out, 0, 0);
+    return texture(cv);
+  }
   let overlays = [];
   // A frame's cell in a clip's picture, bottom left and size, y up.
   const cell = (c, i) => [(i % c.cols) / c.cols, 1 - (Math.floor(i / c.cols) + 1) / c.rows, 1 / c.cols, 1 / c.rows];
@@ -254,6 +337,23 @@ export async function createView(canvas) {
       gl.uniform4fv(cu.spot, place);
       gl.uniform2f(cu.feather, FEATHER / c.w, FEATHER / c.h);
       gl.uniform1f(cu.own, c.own || 0);
+      let masked = false;
+      if (c.own && canMask) {
+        const rest = hi || lo;
+        if (rest.n >= MASK_FROM && masks.get(c.name)?.n !== rest.n) {
+          if (masks.has(c.name)) gl.deleteTexture(masks.get(c.name).texture);
+          masks.set(c.name, { n: rest.n, texture: liftedMask(c, rest) });
+        }
+        if (masks.has(c.name)) {
+          gl.activeTexture(gl.TEXTURE0 + 3);
+          gl.bindTexture(gl.TEXTURE_2D, masks.get(c.name).texture);
+          masked = true;
+        }
+      }
+      gl.uniform1f(cu.masked, masked ? 1 : 0);
+      gl.uniform4fv(cu.fromA, cell(c, c.a));
+      gl.uniform4fv(cu.fromB, cell(c, c.b));
+      gl.uniform1f(cu.mixed, c.mix);
       // A lifted thing's sheet folds only over itself: nearer parts of it
       // win, and it goes over the picture. One that follows the map lies
       // on the picture as it is.
