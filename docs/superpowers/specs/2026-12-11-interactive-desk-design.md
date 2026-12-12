@@ -348,3 +348,12 @@ What follows from it:
   writes everything within 5 cm of it at one depth, the nearest there.
 - The floor stays out of the depth map. In it, the black under the desk
   slid a long way and dragged the lamp's beam along.
+- On a hard swipe the lamp's beam came apart (David, on his phone, after
+  the merge): stretched into a slab one way, pinched thin the other. The
+  beam is haze, so the depth map had nothing where it crosses the dark, and
+  nothing stays put while the shade and the desk turn. The map now fills
+  that dark (the part of the light's cone that connects to the lamp's
+  opening) with a depth that runs smoothly between the things at its
+  edges. Tried first: the beam as a flat surface at its own depth, which
+  kept its shape but also filled the dark under the monitor and made the
+  monitor's edges jagged where the nearer beam met them.

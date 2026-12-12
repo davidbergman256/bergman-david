@@ -10,7 +10,7 @@
 // FOCUS, the point the motion pivots on (the camera's target, 4.5 m out; see
 // makeCamera in desk.js). Black itself (NOTHING or less) says nothing is
 // there: the empty dark, which never moves and is behind everything.
-export const DEPTH = { near: 3, far: 9, focus: 4.5, url: "/assets/desk/depth.webp?v=5" };
+export const DEPTH = { near: 3, far: 9, focus: 4.5, url: "/assets/desk/depth.webp?v=6" };
 
 export const NOTHING = 0.004; // 1/255
 
