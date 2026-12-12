@@ -86,7 +86,7 @@ createServer(async (req, res) => {
     }
     if (req.method === "PUT") {
       const name = url.pathname.replace(/^\/save\//, "");
-      if (!/^((lamp|monitor|rest)-\d{4}\.webp|still\.webp|depth\.webp|objects\.png|clip-[A-Za-z]+-(lamp|monitor|rest)\.webp|clips\.json)$/.test(name)) throw Object.assign(new Error("bad name"), { code: 400 });
+      if (!/^((lamp|monitor|rest)-\d{4}-[sml]\.webp|still\.webp|depth\.webp|objects\.png|clip-[A-Za-z]+-(lamp|monitor|rest)-[sml]\.webp|clips\.json)$/.test(name)) throw Object.assign(new Error("bad name"), { code: 400 });
       const chunks = [];
       for await (const c of req) chunks.push(c);
       const body = Buffer.concat(chunks);

@@ -7,32 +7,34 @@
 // The counter is the convergence of the picture on screen.
 // The things on the desk answer the pointer: see touch.js.
 
-import { FIRST, LAST, REVEAL, samplesAt, shareFor, format } from "./playback.js?v=44";
-import { PASSES, passUrl, STILL_URL } from "./light.js?v=44";
-import { createView } from "./view.js?v=44";
-import { touch } from "./touch.js?v=44";
+import { FIRST, LAST, REVEAL, samplesAt, shareFor, format } from "./playback.js?v=45";
+import { PASSES, SIZES, sizeFor, passUrl, STILL_URL } from "./light.js?v=45";
+import { createView } from "./view.js?v=45";
+import { touch } from "./touch.js?v=45";
 
 const scene = document.querySelector("[data-scene]");
 const canvas = document.querySelector("[data-view]");
 const counter = document.querySelector("[data-nines]");
 const calm = !matchMedia("(prefers-reduced-motion: no-preference)").matches;
-// On a slow or metered connection the first sample isn't fetched: it would
-// only hold the finished picture up. (The same test is in index.html, which
-// starts fetching it before this script runs.)
+// index.html has already chosen which size of the picture this screen wants
+// (light.js) and begun fetching it, with the render's first sample unless
+// the connection is slow or metered or the visitor asked for no motion.
 const slow = navigator.connection?.saveData || /(^|-)(2g|3g)$/.test(navigator.connection?.effectiveType ?? "");
+const asked = document.documentElement.dataset;
 // The finished picture waits this long for the first sample, so the two can
 // start together; after that it is shown as it is.
 const GRACE = 150;
 
 const show = (n) => (counter.textContent = `${format(n)}%`);
 
-// One frame: its three pictures, decoded. Rejects if any is missing.
-async function load(n, priority = "high") {
+// One frame at one size: its three pictures, decoded. Rejects if any is
+// missing.
+async function load(n, size, priority = "high") {
   const images = await Promise.all(
     PASSES.map(async (pass) => {
       const img = new Image();
       img.fetchPriority = priority; // as index.html asked for it
-      img.src = passUrl(pass, n);
+      img.src = passUrl(pass, n, size);
       await img.decode();
       return img;
     }),
@@ -49,11 +51,15 @@ if (!view) {
   document.querySelector("[data-still]").src = STILL_URL;
   show(LAST);
 } else {
-  const finished = load(LAST);
-  const first = calm || slow ? null : load(FIRST, "low").catch(() => null);
+  // the size asked for, unless this GPU can't hold a picture that wide
+  const pixels = SIZES[asked.size] ?? canvas.clientWidth * Math.min(devicePixelRatio, 2);
+  const size = sizeFor(pixels, view.limit);
+  const firstSize = "first" in asked ? asked.first : calm || slow ? "" : size === "s" ? "s" : "m";
+  const finished = load(LAST, size);
+  const first = firstSize ? load(FIRST, firstSize, "low").catch(() => null) : null;
   develop(view, first, finished).catch(() => {});
   // the things on the desk start answering once the finished picture is in
-  touch(view, { calm, lazy: slow, settled: finished.then(() => {}, () => {}) });
+  touch(view, { calm, size, lazy: slow, settled: finished.then(() => {}, () => {}) });
 }
 
 // Shows the picture: the first sample as soon as it is here, the finished

@@ -398,3 +398,52 @@ slow phone before anything on the desk could move.
   truer reveal (more bytes for a second nobody waits for), and skipping
   the reveal altogether (David called it interesting; one second of it
   costs 170 KB that arrive after the finished picture).
+
+### Detail
+
+Looked at closely, the picture's weakest point was not a model but its
+size: 1920 pixels across, shown on a laptop's sharp screen at 2700. The
+monitor's text and the keys were soft before any of the modelling was.
+
+- The picture and the clips are traced at 2880 × 1920 and kept at three
+  sizes: 2880, 1920 and 1440 wide. The smaller two are the traced picture
+  averaged down in linear light, so they hold 2¼ and 4 times the samples
+  a pixel. A phone takes the smallest (about half the bytes it fetched
+  before), an ordinary screen the middle one, a sharp or large screen the
+  largest (8 MB with its clips against 3 MB, so never on a connection
+  the browser calls 2g or 3g). The canvas follows, up to 2880 wide; on a GPU that then takes
+  more than 40 ms a frame while the desk turns it goes back to 1920.
+- Fireflies are taken out when a render is saved: a pixel more than four
+  times as bright as its brightest neighbour becomes the mean of its
+  neighbours. The screens are left alone (a full stop in the terminal is
+  such a pixel).
+- Clips are traced at 1024 samples at the largest size, which is the
+  2048 of before at the old size, and rather more at the phone's.
+- The keyboard's caps have legends, heavy ones: from the camera a key is
+  a dozen pixels wide. The speakers' drivers have their screws. The
+  wood's grain is drawn at twice the size.
+- Not done, and why: new things on the desk (what is there is David's;
+  nothing invented), depth of field (it would fight the parallax at
+  every edge), a longer or cleverer reveal.
+
+### Renting
+
+Of seven machines asked for that night, two never finished booting, one
+could not reach Google to fetch Chrome, and one in California accepted
+connections but took minutes to receive 17 MB, twice. `linux-setup.sh`
+now gives up on the Chrome download after 20 seconds instead of five
+minutes. Machines in Ontario, Quebec and Norway worked at once. The
+whole night's renting, failures included, cost $1.01.
+
+### What was measured
+
+Before the night: the finished picture 137 seconds after the page opened,
+on any connection; 7.1 MB in 73 requests. After, on the live site's first
+stage (one size): first picture 0.5 s and finished 1.4 s on a desktop,
+0.7 s and 1.8 s on a phone at 4G speed. After the three sizes, served
+from this machine: a phone fetches 2.1 MB in all (4.2 MB before), an
+ordinary desktop screen the same, a sharp one 8.6 MB, of which 7.8 MB is
+clips that arrive after the picture is finished.
+
+Not checked: a real phone, a browser without WebGL, a GPU slow enough to
+make the canvas fall back to 1920.

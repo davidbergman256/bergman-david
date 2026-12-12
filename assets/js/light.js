@@ -19,15 +19,28 @@
 // here and the shader source (GLSL) are written from the same constants.
 
 export const PASSES = ["lamp", "monitor", "rest"];
-const VERSION = 8; // bump after re-rendering the frames or the clips
-export function passUrl(pass, n) {
-  return `/assets/desk/${pass}-${String(n).padStart(4, "0")}.webp?v=${VERSION}`;
+const VERSION = 9; // bump after re-rendering the frames or the clips
+// The picture and the clips are saved at three sizes, each 3:2 and this
+// many pixels wide: for a phone, an ordinary screen and a sharp one. The
+// page takes the one its screen can show (sizeFor).
+export const SIZES = { s: 1440, m: 1920, l: 2880 };
+export function passUrl(pass, n, size) {
+  return `/assets/desk/${pass}-${String(n).padStart(4, "0")}-${size}.webp?v=${VERSION}`;
 }
 export const STILL_URL = `/assets/desk/still.webp?v=${VERSION}`;
 // The clips (clips.js): where each sits in the picture, and a clip's
 // pictures, one per pass.
 export const CLIPS_URL = `/assets/desk/clips.json?v=${VERSION}`;
-export const clipUrl = (name, pass) => `/assets/desk/clip-${name}-${pass}.webp?v=${VERSION}`;
+export const clipUrl = (name, pass, size) => `/assets/desk/clip-${name}-${pass}-${size}.webp?v=${VERSION}`;
+
+// The size for a picture drawn `pixels` of the screen wide: the smallest
+// that isn't stretched by more than a tenth, and never one wider than the
+// GPU takes as one picture (`limit`, its largest texture; the clips' own
+// pictures run a little wider than the picture itself, hence the margin).
+export function sizeFor(pixels, limit = Infinity) {
+  const fits = Object.keys(SIZES).filter((k) => SIZES[k] * 1.25 <= limit);
+  return fits.find((k) => SIZES[k] * 1.1 >= pixels) ?? fits.at(-1) ?? "s";
+}
 
 // log2 of linear light at codes 0 and 255. AgX itself spans -12.47 to 4.03.
 export const EV = { min: -13, max: 4.1 };

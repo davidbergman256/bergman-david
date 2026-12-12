@@ -50,7 +50,10 @@ export function rod(a, b, r, mat, parent, segs = 12) {
 }
 
 export function woodTexture(base, dark, seed, lines = 140) {
-  return canvasTexture(1024, 512, (g, w, h) => {
+  // drawn twice the size it was designed at, for a closer look
+  return canvasTexture(2048, 1024, (g) => {
+    const w = 1024, h = 512;
+    g.scale(2, 2);
     const r = rng(seed);
     g.fillStyle = base;
     g.fillRect(0, 0, w, h);
