@@ -16,11 +16,41 @@
     <meta name="theme-color" content="#050506" />
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/assets/fonts/mozilla-text.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" as="image" href="/assets/desk/lamp-0001.webp?v=8" />
-    <link rel="preload" as="image" href="/assets/desk/monitor-0001.webp?v=8" />
-    <link rel="preload" as="image" href="/assets/desk/rest-0001.webp?v=8" />
-    <link rel="stylesheet" href="/assets/css/site.css?v=43" />
-    <script type="module" src="/assets/js/home.js?v=43"></script>
+    <!-- the finished picture, one file per group of lights (light.js), and
+         what the page needs to draw it: fetched at once, not when the
+         scripts get round to asking -->
+    <link rel="preload" as="image" href="/assets/desk/lamp-4096.webp?v=8" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/desk/monitor-4096.webp?v=8" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/desk/rest-4096.webp?v=8" fetchpriority="high" />
+    <link rel="preload" as="image" href="/assets/desk/depth.webp?v=6" />
+    <!-- the render's first sample, for the second the picture takes to come
+         in; not on a slow connection or without motion (as in home.js) -->
+    <script>
+      (() => {
+        const c = navigator.connection;
+        if (c?.saveData || /(^|-)(2g|3g)$/.test(c?.effectiveType ?? "") || !matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+        for (const pass of ["lamp", "monitor", "rest"]) {
+          const link = document.createElement("link");
+          link.rel = "preload";
+          link.as = "image";
+          link.fetchPriority = "low"; // after the finished picture
+          link.href = `/assets/desk/${pass}-0001.webp?v=8`;
+          document.head.append(link);
+        }
+      })();
+    </script>
+    <link rel="stylesheet" href="/assets/css/site.css?v=44" />
+    <script type="module" src="/assets/js/home.js?v=44"></script>
+    <link rel="modulepreload" href="/assets/js/playback.js?v=44" />
+    <link rel="modulepreload" href="/assets/js/light.js?v=44" />
+    <link rel="modulepreload" href="/assets/js/view.js?v=44" />
+    <link rel="modulepreload" href="/assets/js/touch.js?v=44" />
+    <link rel="modulepreload" href="/assets/js/parallax.js?v=44" />
+    <link rel="modulepreload" href="/assets/js/clips.js?v=44" />
+    <link rel="modulepreload" href="/assets/js/objects.js?v=44" />
+    <link rel="modulepreload" href="/assets/js/pointing.js?v=44" />
+    <link rel="modulepreload" href="/assets/js/speakers.js?v=44" />
+    <link rel="modulepreload" href="/assets/js/song.js?v=44" />
     <noscript><style>.nines::before { content: "99.84%"; }</style></noscript>
   </head>
   <body>

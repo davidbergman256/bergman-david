@@ -1,7 +1,8 @@
 // Path traces the desk at 1920 × 1280, once per group of light sources (the
 // passes: see assets/js/light.js), and saves each pass at every checkpoint
-// (1, 2, 4 … 4096 samples) through serve.mjs, in linear light. The homepage
-// adds the passes up and plays them back. It also saves still.webp: the
+// (its first sample, and 4096: playback.js) through serve.mjs, in linear
+// light. The homepage adds the passes up and brings the picture in from the
+// first to the last. It also saves still.webp: the
 // last checkpoint with every light on, tone mapped, for where the page
 // can't do the adding. Re-run after changing the scene in assets/js/desk.js.
 // The lamp's pass is traced without the haze, which is added from a map
@@ -46,7 +47,7 @@ const crop = PREVIEW && params.has("crop") ? params.get("crop").split(",").map(N
 const W = crop ? crop[2] : PREVIEW ? 960 : 1920, H = crop ? crop[3] : PREVIEW ? 640 : 1280;
 const status = document.getElementById("status");
 const stopAt = +(params.get("to") ?? (PREVIEW ? 64 : CHECKPOINTS.at(-1)));
-const todo = PREVIEW ? [stopAt] : CHECKPOINTS.filter((n) => n <= stopAt);
+const todo = PREVIEW ? [stopAt] : [...CHECKPOINTS.filter((n) => n < stopAt), stopAt];
 const sceneVersion = () => fetch("/scene-version", { cache: "no-store" }).then((r) => r.text());
 const startVersion = PREVIEW ? await sceneVersion() : null;
 const passes = PREVIEW ? ["all"] : params.has("pass") ? [params.get("pass")] : PASSES;

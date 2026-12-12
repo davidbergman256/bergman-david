@@ -60,7 +60,8 @@ The fog is in every pass: it scatters whichever light is on. So with the lamp
 off the haze under the lamp goes too, and the desk is near black with only the
 screens glowing. That is the faithful result; David sees it in stage 1.
 
-Each pass is saved at every checkpoint (1, 2, 4 … 4096 samples), in linear
+Each pass is saved at every checkpoint (1, 2, 4 … 4096 samples; since round
+four only the first and the last: see below), in linear
 light, before tone mapping. The page computes
 `lamp × L + monitor × M + rest`, then applies the same tone mapping the
 renders use today (AgX, exposure 1.0) in its shader. With L = M = 1 the result
@@ -364,3 +365,36 @@ What follows from it:
   at 49% of the page; 8% on an upright tablet; 4% (16 px) on a phone, where
   David wanted only a very small move, the hint under the desk already
   balancing it. Left and right are as they were.
+
+## Round four: the night of 12 December
+
+David, going to bed: "Make this better. Make it much faster. The rendering,
+it's interesting, but we have the full render. Just display the full render,
+or make the loading faster. Make stuff more detailed, nicer."
+
+### Loading
+
+Measured first (headless Chrome, throttled): the page fetched 39 frames
+(3.3 MB) one after another and played them at 30 samples a second, so the
+finished picture took 137 seconds to appear however fast the connection,
+and the clips (3.6 MB) only started after the last frame: 40 seconds on a
+slow phone before anything on the desk could move.
+
+- The picture now comes in over one second. Only two frames are fetched:
+  the render's first sample and the finished one. The page mixes them in
+  linear light, less and less of the first. A mix with share a of the first
+  frame holds 1 / (a² + (1 − a)² / 4096) samples, and that is what the
+  counter shows on the way to 99.84%, so it still never claims more than
+  the picture has.
+- The finished frames, the depth map and every script are asked for in the
+  page's head, at once, instead of each script asking for the next. The
+  first sample is asked for at low priority and not at all on a slow or
+  metered connection or with reduced motion; if the finished picture gets
+  there first, it is shown as it is.
+- The clips start as soon as the finished picture is in, the small ones
+  first. On a slow connection each is fetched when its thing is first
+  pointed at.
+- Considered and dropped: keeping a few middle checkpoints for a longer,
+  truer reveal (more bytes for a second nobody waits for), and skipping
+  the reveal altogether (David called it interesting; one second of it
+  costs 170 KB that arrive after the finished picture).
