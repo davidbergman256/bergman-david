@@ -357,3 +357,10 @@ What follows from it:
   edges. Tried first: the beam as a flat surface at its own depth, which
   kept its shape but also filled the dark under the monitor and made the
   monitor's edges jagged where the nearer beam met them.
+- The desk sat high on the page (David: "most of the things is happening
+  on the top 3/5"). The picture was centered, but the lit desk's middle is
+  37% of the way down it. The picture is now lowered by `--drop` of its
+  height (`site.css`): 12% on a wide screen, which puts the desk's middle
+  at 49% of the page; 8% on an upright tablet; 4% (16 px) on a phone, where
+  David wanted only a very small move, the hint under the desk already
+  balancing it. Left and right are as they were.

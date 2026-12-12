@@ -13,12 +13,12 @@
 // link or button ([data-for] in index.html), shown while its thing is
 // pointed at, so a keyboard reaches everything a mouse does.
 
-import { loadObjects } from "./objects.js?v=42";
-import { PASSES, CLIPS_URL, clipUrl } from "./light.js?v=42";
-import { START, step } from "./pointing.js?v=42";
-import { CLIPS, FRAME, advance, frameOf, waits } from "./clips.js?v=42";
-import * as speakers from "./speakers.js?v=42";
-import { loadSong, openPlayer } from "./song.js?v=42";
+import { loadObjects } from "./objects.js?v=43";
+import { PASSES, CLIPS_URL, clipUrl } from "./light.js?v=43";
+import { START, step } from "./pointing.js?v=43";
+import { CLIPS, FRAME, advance, frameOf, waits } from "./clips.js?v=43";
+import * as speakers from "./speakers.js?v=43";
+import { loadSong, openPlayer } from "./song.js?v=43";
 
 // How much brighter a screen is while pointed at.
 const SCREEN_LIT = 1.8;

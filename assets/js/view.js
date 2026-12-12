@@ -8,9 +8,9 @@
 // moving (clips.js), each the same sheet again, faded out toward the edges
 // of its place.
 
-import { PASSES, GLSL } from "./light.js?v=42";
-import { DEPTH, NOTHING, disparity, offsetFor, sourceUV, swipeTo, EASE, GRIP } from "./parallax.js?v=42";
-import { FRAME, FEATHER } from "./clips.js?v=42";
+import { PASSES, GLSL } from "./light.js?v=43";
+import { DEPTH, NOTHING, disparity, offsetFor, sourceUV, swipeTo, EASE, GRIP } from "./parallax.js?v=43";
+import { FRAME, FEATHER } from "./clips.js?v=43";
 
 // The sheet: GRID squares across and down. A corner is `point`: where it is
 // in the picture (0…1, y up) and the depth of the nearest thing in the four
