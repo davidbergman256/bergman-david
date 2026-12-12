@@ -7,10 +7,10 @@
 // The counter is the convergence of the picture on screen.
 // The things on the desk answer the pointer: see touch.js.
 
-import { FIRST, LAST, REVEAL, samplesAt, shareFor, format } from "./playback.js?v=45";
-import { PASSES, SIZES, sizeFor, passUrl, STILL_URL } from "./light.js?v=45";
-import { createView } from "./view.js?v=45";
-import { touch } from "./touch.js?v=45";
+import { FIRST, LAST, REVEAL, samplesAt, shareFor, format } from "./playback.js?v=46";
+import { PASSES, SIZES, sizeFor, passUrl, STILL_URL } from "./light.js?v=46";
+import { createView } from "./view.js?v=46";
+import { touch } from "./touch.js?v=46";
 
 const scene = document.querySelector("[data-scene]");
 const canvas = document.querySelector("[data-view]");
