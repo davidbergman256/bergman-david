@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEPTH, disparity, offsetFor, sourceUV, REACH } from "../../assets/js/parallax.js";
+import { DEPTH, disparity, offsetFor, sourceUV, swipeTo, REACH, SWIPE, SWIPE_SPAN } from "../../assets/js/parallax.js";
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
 const focus = disparity(DEPTH.focus);
@@ -29,6 +29,26 @@ test("the lookup settles on a depth edge", () => {
   const depthAt = (u) => (u < 0.5 ? focus + 0.1 : focus);
   const [u] = sourceUV(depthAt, [0.06, 0], 0.52, 0.5);
   close(u, 0.52); // drawn from the far side, which doesn't move
+});
+
+test("where a near thing has slid over a far one, the near one is found", () => {
+  const depthAt = (u) => (u < 0.5 ? focus + 0.1 : focus);
+  // the near side has moved 0.024 to the right, over the edge
+  const [u] = sourceUV(depthAt, [0.24, 0], 0.51, 0.5);
+  close(u, 0.51 - 0.024);
+  // and what it has left behind is filled from the edge
+  const [gap] = sourceUV(depthAt, [-0.24, 0], 0.49, 0.5);
+  assert.ok(Math.abs(gap - 0.5) < 0.005, String(gap));
+});
+
+test("a finger's swipe turns the picture further than the cursor, the near desk going with the finger", () => {
+  assert.deepEqual(swipeTo(0, 0), { x: 0, y: 0 });
+  assert.deepEqual(swipeTo(SWIPE_SPAN, 0), { x: -SWIPE, y: 0 });
+  assert.deepEqual(swipeTo(-3, 3), { x: SWIPE, y: -SWIPE }); // no further than a whole swipe
+  close(swipeTo(SWIPE_SPAN / 2, 0).x, -SWIPE / 2);
+  // to the right: the near desk moves right
+  assert.ok(offsetFor(swipeTo(0.1, 0))[0] > 0);
+  assert.ok(SWIPE > 1);
 });
 
 test("the cursor at the right edge moves the near desk REACH to the left", () => {

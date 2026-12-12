@@ -195,8 +195,8 @@ export function cables(scene) {
     ], r, scene);
   }
 
-  // ---- the keyboard: USB-C out of its back, along its back edge and in front
-  // of the bow, into the laptop's left side
+  // ---- the keyboard: USB-C out of its back, under the board and out of its right
+  // end, into the laptop's left side
   {
     const r = 0.0025;
     const K = frame(0, 0.085, 0.04);

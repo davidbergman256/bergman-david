@@ -299,3 +299,44 @@ it is now.
   its crop touches are back down, and those come down two and a half times
   as fast as they would alone. The woofers are the exception: their round
   crops hold nothing else, and they go over everything.
+
+## Round three (11 December, later)
+
+Two things David found on the live site.
+
+- **The bow was lying through the keyboard**: round two moved the keyboard
+  back and left the bow where it was. It now lies in the gap between the
+  keyboard and the monitor's foot, parallel to the keyboard, its far half
+  resting over the laptop's charging cable.
+- **On a phone, swiping did next to nothing**, and a swipe is the first
+  thing a hand does there. A swipe now turns the desk four times as far as
+  the cursor does (`SWIPE` in `parallax.js`), the near edge going with the
+  finger, and keeps up with it closely; it eases back when the finger
+  lifts. When the first swipe ends, "tap the things on the desk" shows
+  under the desk for six seconds, once per visit, and not at all if a thing
+  has already been tapped.
+
+A turn that large broke the old way of shifting the picture (a per-pixel
+guess at where each pixel came from, which doubled the edges of whatever
+slid over something else). Considered:
+
+1. Keep it and turn less. Rejected: David asked for a turn that shows.
+2. March through the depths per pixel for the nearest thing that lands
+   there. Right, but dozens of texture reads per pixel on a phone.
+3. **Chosen:** draw the picture as a sheet of 480 × 320 squares, each corner
+   pushed sideways by its depth in the vertex shader, with the depth buffer
+   deciding what is in front. What a near thing uncovers is filled by the
+   stretched square at its edge. Each corner takes the nearest depth around
+   it, so a thing's own edge moves with it and the stretched square holds
+   only what is behind.
+
+What follows from it:
+
+- The depth map is saved lossless, with hard edges, and black where there
+  is nothing (it used to hold the camera's focus depth there, which now
+  would hide the laptop as it slid behind "nothing").
+- A clip of something lifted is drawn at one depth, the thing's own, going
+  over to the map's depths toward the edges of its crop: the chips float
+  in front of the monitor's foot, and shifted by the map there they tore.
+- The floor stays out of the depth map. In it, the black under the desk
+  slid a long way and dragged the lamp's beam along.

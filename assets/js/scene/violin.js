@@ -721,9 +721,13 @@ export async function violin(scene) {
   scene.add(v);
 
   const b = makeBow();
-  // behind the keyboard, from the monitor stand toward the back right corner
-  b.position.set(0.065, TOP, -0.025);
-  b.rotation.y = 0.16;
+  // in the gap between the keyboard and the monitor's foot, parallel to
+  // the keyboard, its tip passing behind the laptop
+  b.position.set(0.045, TOP, -0.078);
+  b.rotation.y = 0.035;
+  // its far half lies on the laptop's charging cable (cables.js), which
+  // holds the tip a few millimeters off the desk
+  b.rotation.z = 0.012;
   scene.add(b);
   return { fiddle: v, bow: b }; // the homepage lifts both (desk.js)
 }
