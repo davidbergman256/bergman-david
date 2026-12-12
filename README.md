@@ -2,8 +2,11 @@
 
 Static personal site for David Bergman, deployed with GitHub Pages from the root of `main`. Plain HTML, CSS, and ES modules; GitHub Pages runs Jekyll on each push, but only to turn blog posts into pages: files without front matter are copied as they are.
 
-- `/` is a desk in the dark. The picture was path traced in advance. It comes in as a render does, in one second: the render's first sample, all grain, mixed with the finished picture, less and less of it (`assets/js/playback.js`). The counter in the corner is the convergence of the picture on screen. Monte Carlo noise falls as 1/√n in the samples per pixel n, so it shows 1 − 0.1/√n, which is 90% at one sample, 99% at a hundred, 99.9% at ten thousand. It never reaches 100. The things on the desk answer the pointer (see "The desk").
-- `/projects/`, `/blog/`.
+- `/` is a desk in the dark. The picture was path traced in advance. The grain fades over 1.8 seconds as the render's first sample gives way to the finished picture (`assets/js/playback.js`). The counter tracks the diminishing noise during the fade and reads 100% when the finished picture is shown. The things on the desk answer the pointer (see "The desk").
+- `/projects/` has one link per project. Each canvas names its drawing with `data-drawing` in `projects/index.html`.
+- `/blog/` shows the latest post with links to earlier posts below it. The index and individual post pages share `_includes/essay.html`. The drawing above an essay uses letters from the post itself.
+
+The drawings in `assets/js/drawings.js` move for a few seconds when they come into view and respond to touch, hover and keyboard focus. They stay still with reduced motion enabled.
 
 Everything is set in Mozilla Text (`assets/fonts/mozilla-text.woff2`, OFL, original in `Mozilla_Text/`).
 
@@ -21,7 +24,7 @@ What each thing does (`assets/js/touch.js`):
 | Violin | lifts off the desk, and its bow with it | |
 | Chips | float up, the stacks opening from the top | |
 
-On a phone the first tap on a thing points at it and a second tap clicks it. A swipe turns the desk under the finger, a good deal further than the cursor does, and when the first swipe ends a line under the desk says "tap the things on the desk" (once, for a few seconds, unless a thing has been tapped already). Each thing with a click also has a label in `index.html`, a real link or button, so the keyboard reaches it. The project names beside the monitor are that list in `index.html`; keep it in step with `/projects/`.
+On a phone the first tap on a thing points at it and a second tap clicks it. A swipe turns the desk further than the cursor does. The first tap anywhere or the first swipe shows “tap the things on the desk” for six seconds, once per visit. Each thing with a click also has a label in `index.html`, a real link or button, so the keyboard reaches it. The project names beside the monitor are that list in `index.html`; keep it in step with `/projects/`.
 
 How the picture is made:
 

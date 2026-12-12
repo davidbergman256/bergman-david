@@ -15,9 +15,10 @@
     <meta name="theme-color" content="#050506" />
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/assets/fonts/mozilla-text.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/assets/css/site.css?v=46" />
+    <link rel="stylesheet" href="/assets/css/site.css?v=47" />
+    <script type="module" src="/assets/js/drawings.js?v=47"></script>
   </head>
-  <body>
+  <body class="interior">
     <header class="bar">
       <p class="who"><a class="name" href="/">David Bergman</a> <span>mit &rsquo;30</span></p>
       <nav class="nav" aria-label="Main">
@@ -26,24 +27,48 @@
       </nav>
     </header>
 
-    <main class="page">
+    <main class="page projects">
       <h1>projects</h1>
-      <ul class="list">
+      <ul class="project-list">
         <li>
-          <a class="row" href="https://github.com/davidbergman256/agent-glance"><span class="title">agent-glance</span><span>2026</span></a>
-          <p>A dot for every Claude Code and Codex session, floating above your windows.</p>
+          <a class="project" href="https://github.com/davidbergman256/agent-glance">
+            <canvas data-drawing="agent-glance" width="360" height="216" aria-hidden="true"></canvas>
+            <div class="project-copy">
+              <h2>agent-glance</h2>
+              <span class="year">nov 2026 – present</span>
+              <p>See which Claude Code and Codex sessions are waiting on you, preview their questions, and dictate replies from the Mac menu bar.</p>
+            </div>
+          </a>
         </li>
         <li>
-          <a class="row" href="https://github.com/davidbergman256/booktr"><span class="title">booktr</span><span>2026</span></a>
-          <p>Whole books into Czech, then read aloud.</p>
+          <a class="project" href="https://github.com/davidbergman256/booktr">
+            <canvas data-drawing="booktr" width="360" height="216" aria-hidden="true"></canvas>
+            <div class="project-copy">
+              <h2>booktr</h2>
+              <span class="year">jun – oct 2026</span>
+              <p>I built this for my dad. It translates PDF books into Czech, keeps the illustrations and footnotes, and makes an audiobook with chapters.</p>
+            </div>
+          </a>
         </li>
         <li>
-          <a class="row" href="https://sociolaunch.com/"><span class="title">sociolaunch</span><span>live</span></a>
-          <p>College planning for students without a counselor.</p>
+          <a class="project" href="https://sociolaunch.com/">
+            <canvas data-drawing="sociolaunch" width="360" height="216" aria-hidden="true"></canvas>
+            <div class="project-copy">
+              <h2>sociolaunch</h2>
+              <span class="year">feb – jun 2026</span>
+              <p>Compare college costs, track deadlines by school, and talk through essay ideas with an AI counselor.</p>
+            </div>
+          </a>
         </li>
         <li>
-          <a class="row" href="https://globalink1.vercel.app/"><span class="title">globalink</span><span>2025</span></a>
-          <p>Strangers, put into small planned events.</p>
+          <a class="project" href="https://globalink1.vercel.app/">
+            <canvas data-drawing="globalink" width="360" height="216" aria-hidden="true"></canvas>
+            <div class="project-copy">
+              <h2>globalink</h2>
+              <span class="year">jul – aug 2025</span>
+              <p>Students take a short quiz to meet a small group near campus for lunch, a game night, or a ceramics class.</p>
+            </div>
+          </a>
         </li>
       </ul>
     </main>

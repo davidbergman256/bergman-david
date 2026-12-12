@@ -353,14 +353,29 @@ button.label:hover {
 
 /* ---------------------------------------------------------------- pages */
 
+.interior {
+  background: #030304;
+  --muted: #a19b93;
+}
+
+.interior .bar {
+  position: static;
+  padding-block: calc(var(--gutter) - 10px);
+}
+
+.interior .bar a {
+  padding-block: 10px;
+}
+
 .page {
-  width: min(100% - 2 * var(--gutter), 620px);
+  width: min(100% - 2 * var(--gutter), 570px);
   margin: 0 auto;
-  padding: clamp(120px, 22vh, 220px) 0 120px;
+  padding: clamp(24px, 11svh - 50px, 100px) 0 80px;
+  overflow-wrap: anywhere;
 }
 
 .page > h1 {
-  /* the nav already says where you are; the heading is for screen readers */
+  /* The nav already says where you are. */
   position: absolute;
   width: 1px;
   height: 1px;
@@ -369,60 +384,154 @@ button.label:hover {
   white-space: nowrap;
 }
 
-.list {
-  margin: 0;
-  padding: 0;
+[data-drawing] {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.projects {
+  width: min(100% - 2 * var(--gutter), 712px);
+  padding-top: clamp(20px, 50svh - 353px, 140px);
+}
+
+.project-list {
   list-style: none;
+  padding: 0;
+  margin: 0;
 }
 
-.list li {
-  padding: 1.4em 0;
-  border-top: 1px solid var(--rule);
-}
-
-.list li:last-child {
-  border-bottom: 1px solid var(--rule);
-}
-
-.list .row {
-  display: flex;
-  justify-content: space-between;
+.project {
+  display: grid;
+  grid-template-columns: 26% 1fr;
+  align-items: center;
   gap: 1em;
+  min-height: clamp(124px, 16svh, 150px);
+  padding-block: 12px;
 }
 
-.list .row span + span {
-  color: var(--faint);
-  font-variant-numeric: tabular-nums;
+.project canvas {
+  width: 90%;
 }
 
-.list p {
-  margin-top: 0.4em;
+.project-copy {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0.35em 0.6em;
+}
+
+.project h2 {
+  margin: 0;
+  font-weight: 400;
+  font-size: clamp(20px, 3vw, 23px);
+  line-height: 1.28;
+  letter-spacing: -0.03em;
+}
+
+.year,
+.post-meta,
+.archive time {
   color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
-.list a:hover .title {
+.project p {
+  grid-column: 1 / -1;
+  color: #b9b4ac;
+  font-size: 16px;
+  line-height: 1.48;
+  text-wrap: pretty;
+}
+
+.project:is(:hover, :focus-visible),
+.post h1 a:focus-visible {
   color: var(--lamp);
+}
+
+@media (max-width: 600px) {
+  .project {
+    grid-template-columns: 25% 1fr;
+    column-gap: 0.65em;
+    min-height: clamp(116px, 17svh, 138px);
+    padding-block: 18px;
+  }
+
+  .project canvas {
+    width: 112%;
+    justify-self: center;
+  }
+
+  .project p {
+    font-size: 15px;
+  }
+
+  .year {
+    font-size: 13px;
+  }
+}
+
+/* On narrow or zoomed screens let the description use the whole width. */
+@media (max-width: 405px) {
+  .project {
+    grid-template-columns: 25% 1fr auto;
+    row-gap: 0.35em;
+  }
+
+  .project-copy {
+    display: contents;
+  }
+}
+
+@media (max-width: 389px) {
+  .project {
+    grid-template-columns: 25% 1fr;
+    row-gap: 0;
+  }
+
+  .project canvas {
+    grid-row: span 2;
+  }
+
+  .project p {
+    margin-top: 0.5em;
+  }
 }
 
 /* posts */
 
-.post h1 {
-  margin: 0 0 0.4em;
-  color: var(--ink);
-  font-size: 26px;
-  font-weight: 400;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
+.post canvas {
+  margin: 0 auto clamp(28px, 5svh, 52px);
 }
 
-.post-meta {
-  margin-bottom: 3em;
-  color: var(--faint);
+.post h1 {
+  margin: 0.22em 0 1em;
+  color: var(--ink);
+  font-size: clamp(25px, 7vw, 33px);
+  font-weight: 390;
+  line-height: 1.24;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.archive {
+  margin-top: 3em;
+  border-top: 1px solid var(--rule);
+}
+
+.archive a {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding-block: 0.9em;
 }
 
 .prose {
-  font-size: 16.5px;
-  line-height: 1.7;
+  font-size: clamp(17px, 2vw, 18px);
+  color: #d6d1ca;
+  line-height: 1.68;
 }
 
 .prose > * + * {
@@ -438,7 +547,7 @@ button.label:hover {
 
 .prose a {
   text-decoration: underline;
-  text-decoration-color: var(--faint);
+  text-decoration-color: var(--muted);
   text-underline-offset: 3px;
 }
 
@@ -474,7 +583,7 @@ button.label:hover {
 .prose img + em {
   display: block;
   margin-top: 0.5em;
-  color: var(--faint);
+  color: var(--muted);
   font-size: 14px;
 }
 

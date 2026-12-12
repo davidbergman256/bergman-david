@@ -5,24 +5,27 @@
   <head>
     {% include head.html title="Blog" description="Writing by David Bergman." %}
   </head>
-  <body>
+  <body class="interior">
     {% include nav.html current="blog" %}
 
     <main class="page">
-      <h1>blog</h1>
-      <ol class="list">
-        {%- for post in site.posts %}
-        <li>
-          <a href="{{ post.url }}" class="row">
-            <span class="title">{{ post.title }}</span>
-            <span><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %Y" | downcase }}</time></span>
+      {% assign latest = site.posts.first %}
+      {% if latest %}
+        {% include essay.html entry=latest body=latest.content index=true %}
+        {% if site.posts.size > 1 %}
+        <nav class="archive" aria-label="Earlier posts">
+          {% for post in site.posts offset:1 %}
+          <a href="{{ post.url }}">
+            <span>{{ post.title | escape }}</span>
+            <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %Y" | downcase }}</time>
           </a>
-        </li>
-        {%- endfor %}
-      </ol>
-      {%- if site.posts.size == 0 %}
-      <p class="empty">nothing yet.</p>
-      {%- endif %}
+          {% endfor %}
+        </nav>
+        {% endif %}
+      {% else %}
+      <h1>blog</h1>
+      <p>nothing yet.</p>
+      {% endif %}
     </main>
   </body>
 </html>

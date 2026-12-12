@@ -2,15 +2,15 @@
 // The finished picture is three pictures, one per group of lights
 // (light.js); the view (view.js) adds them up and shifts the picture by
 // depth as the cursor moves. Nothing is path traced here.
-// The picture comes in as a render does, in a second: the render's first
+// The picture comes in as a render does: the render's first
 // sample is mixed with the finished one, less and less of it (playback.js).
-// The counter is the convergence of the picture on screen.
+// The counter reaches 100% when the finished picture is shown.
 // The things on the desk answer the pointer: see touch.js.
 
-import { FIRST, LAST, REVEAL, samplesAt, shareFor, format } from "./playback.js?v=46";
-import { PASSES, SIZES, sizeFor, passUrl, STILL_URL } from "./light.js?v=46";
-import { createView } from "./view.js?v=46";
-import { touch } from "./touch.js?v=46";
+import { FIRST, LAST, REVEAL, samplesAt, shareFor, format } from "./playback.js?v=47";
+import { PASSES, SIZES, sizeFor, passUrl, STILL_URL } from "./light.js?v=47";
+import { createView } from "./view.js?v=47";
+import { touch } from "./touch.js?v=47";
 
 const scene = document.querySelector("[data-scene]");
 const canvas = document.querySelector("[data-view]");

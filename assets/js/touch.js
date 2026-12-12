@@ -13,12 +13,12 @@
 // link or button ([data-for] in index.html), shown while its thing is
 // pointed at, so a keyboard reaches everything a mouse does.
 
-import { loadObjects } from "./objects.js?v=46";
-import { PASSES, CLIPS_URL, clipUrl } from "./light.js?v=46";
-import { START, step } from "./pointing.js?v=46";
-import { CLIPS, FRAME, advance, frameOf, waits } from "./clips.js?v=46";
-import * as speakers from "./speakers.js?v=46";
-import { loadSong, openPlayer } from "./song.js?v=46";
+import { loadObjects } from "./objects.js?v=47";
+import { PASSES, CLIPS_URL, clipUrl } from "./light.js?v=47";
+import { START, step } from "./pointing.js?v=47";
+import { CLIPS, FRAME, advance, frameOf, waits } from "./clips.js?v=47";
+import * as speakers from "./speakers.js?v=47";
+import { loadSong, openPlayer } from "./song.js?v=47";
 
 // How much brighter a screen is while pointed at.
 const SCREEN_LIT = 1.8;
@@ -43,10 +43,6 @@ const LINGER = 300;
 // size: which size of the clips to fetch (light.js). lazy: fetch each clip
 // only when it is first asked for. settled: resolves when the picture has
 // finished loading.
-// A finger has swiped once it has moved this far (px); the hint that
-// follows the first swipe stays this long (ms).
-const SWIPE_MIN = 30, HINT_STAYS = 6000;
-
 export async function touch(view, { calm, size, lazy, settled }) {
   let objectAt;
   try {
@@ -294,34 +290,26 @@ export async function touch(view, { calm, size, lazy, settled }) {
     return name;
   };
   let finger = false; // whether the last press was a finger's
-  // A finger's swipe turns the desk (view.js) and does nothing else. When
-  // the first one ends, say once what there is to do; a tap on a thing
-  // means it never needs saying.
-  const hint = document.querySelector("[data-hint]");
-  let swipe = null, said = false; // the swipe under way: where it began, how far it has gone
-  const unsay = () => {
-    hint.classList.remove("on");
-    setTimeout(() => (hint.hidden = true), 700);
-  };
-  const say = () => {
-    said = true;
-    hint.hidden = false;
-    requestAnimationFrame(() => requestAnimationFrame(() => hint.classList.add("on")));
-    setTimeout(unsay, HINT_STAYS);
-  };
   addEventListener("pointerdown", (e) => {
     finger = e.pointerType === "touch";
-    swipe = finger && e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 } : null;
   }, true);
   addEventListener("pointermove", (e) => {
     if (e.pointerType !== "touch") send({ type: "move", object: under(e) });
-    else if (swipe?.id === e.pointerId) swipe.far = Math.max(swipe.far, Math.hypot(e.clientX - swipe.x, e.clientY - swipe.y));
   });
-  addEventListener("pointerup", (e) => {
-    if (swipe?.id !== e.pointerId) return;
-    if (!said && hint && swipe.far > SWIPE_MIN) say();
-    swipe = null;
-  }, true);
+  // Once per visit, on the first tap anywhere or the end of a swipe.
+  // Leave the click alone so the very same tap can also point at a thing.
+  const hint = document.querySelector("[data-hint]");
+  function showHint(e) {
+    if (e.pointerType !== "touch" || !e.isPrimary) return;
+    removeEventListener("pointerup", showHint, true);
+    hint.hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => hint.classList.add("on")));
+    setTimeout(() => {
+      hint.classList.remove("on");
+      setTimeout(() => (hint.hidden = true), 700);
+    }, 6000);
+  }
+  if (hint) addEventListener("pointerup", showHint, true);
   document.addEventListener("pointerout", (e) => e.relatedTarget || e.pointerType === "touch" || send({ type: "leave" }));
   // on the scene itself, not the window: an iPhone makes a click of a tap
   // only for an element that listens for one
@@ -334,11 +322,6 @@ export async function touch(view, { calm, size, lazy, settled }) {
     }
     if (e.target.closest("a, button, [data-player]")) return;
     const object = under(e);
-    if (finger && object && hint) {
-      // they know: no need to say it, or to go on saying it
-      if (said) hint.classList.remove("on");
-      said = true;
-    }
     send({ type: finger ? "tap" : "click", object });
   });
   for (const [name, el] of labels) {

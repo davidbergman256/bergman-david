@@ -20,7 +20,7 @@
          size this screen can show (sizeFor there; the picture is laid out
          as in site.css). Asked for here, at once, not when the scripts get
          round to it; home.js reads the choice back. With it, at low
-         priority, the render's first sample, for the second the picture
+         priority, the render's first sample, for the time the picture
          takes to come in: not on a slow or metered connection or for a
          visitor who asked for no motion. -->
     <script>
@@ -46,19 +46,19 @@
       })();
     </script>
     <link rel="preload" as="image" href="/assets/desk/depth.webp?v=6" />
-    <link rel="stylesheet" href="/assets/css/site.css?v=46" />
-    <script type="module" src="/assets/js/home.js?v=46"></script>
-    <link rel="modulepreload" href="/assets/js/playback.js?v=46" />
-    <link rel="modulepreload" href="/assets/js/light.js?v=46" />
-    <link rel="modulepreload" href="/assets/js/view.js?v=46" />
-    <link rel="modulepreload" href="/assets/js/touch.js?v=46" />
-    <link rel="modulepreload" href="/assets/js/parallax.js?v=46" />
-    <link rel="modulepreload" href="/assets/js/clips.js?v=46" />
-    <link rel="modulepreload" href="/assets/js/objects.js?v=46" />
-    <link rel="modulepreload" href="/assets/js/pointing.js?v=46" />
-    <link rel="modulepreload" href="/assets/js/speakers.js?v=46" />
-    <link rel="modulepreload" href="/assets/js/song.js?v=46" />
-    <noscript><style>.nines::before { content: "99.84%"; }</style></noscript>
+    <link rel="stylesheet" href="/assets/css/site.css?v=47" />
+    <script type="module" src="/assets/js/home.js?v=47"></script>
+    <link rel="modulepreload" href="/assets/js/playback.js?v=47" />
+    <link rel="modulepreload" href="/assets/js/light.js?v=47" />
+    <link rel="modulepreload" href="/assets/js/view.js?v=47" />
+    <link rel="modulepreload" href="/assets/js/touch.js?v=47" />
+    <link rel="modulepreload" href="/assets/js/parallax.js?v=47" />
+    <link rel="modulepreload" href="/assets/js/clips.js?v=47" />
+    <link rel="modulepreload" href="/assets/js/objects.js?v=47" />
+    <link rel="modulepreload" href="/assets/js/pointing.js?v=47" />
+    <link rel="modulepreload" href="/assets/js/speakers.js?v=47" />
+    <link rel="modulepreload" href="/assets/js/song.js?v=47" />
+    <noscript><style>.nines::before { content: "100%"; }</style></noscript>
   </head>
   <body>
     <header class="bar">
@@ -90,7 +90,7 @@
         <a class="label" data-for="notebook" href="/blog/" style="left: 33%; top: 58.5%">blog</a>
         <button class="label" data-for="lamp" type="button" style="left: 13%; top: 21.5%" hidden>lamp off</button>
         <button class="label left" data-for="speakers" type="button" style="left: 21.4%; top: 38%" hidden></button>
-        <!-- shown once, to a finger that has just swiped (touch.js) -->
+        <!-- shown once, after the first tap or swipe (touch.js) -->
         <p class="hint" data-hint hidden>tap the things on the desk</p>
       </div>
     </div>

@@ -1,6 +1,6 @@
 <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>{{ include.title }} · David Bergman</title>
+    <title>{{ include.title | escape }} · David Bergman</title>
     <meta name="description" content="{{ include.description | strip_html | normalize_whitespace | escape }}" />
     <link rel="canonical" href="{{ page.url | absolute_url }}" />
     <meta property="og:title" content="{{ include.title | escape }}" />
@@ -13,4 +13,5 @@
     <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/atom+xml" title="David Bergman" href="/blog/feed.xml" />
     <link rel="preload" href="/assets/fonts/mozilla-text.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/assets/css/site.css?v=46" />
+    <link rel="stylesheet" href="/assets/css/site.css?v=47" />
+    <script type="module" src="/assets/js/drawings.js?v=47"></script>

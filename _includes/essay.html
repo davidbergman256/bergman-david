@@ -1,0 +1,12 @@
+<article class="post">
+  <canvas data-drawing="essay" width="1200" height="256" aria-hidden="true"></canvas>
+  <p class="post-meta"><time datetime="{{ include.entry.date | date_to_xmlschema }}">{{ include.entry.date | date: "%-d %b %Y" | downcase }}</time></p>
+  {% if include.index %}
+  <h1><a href="{{ include.entry.url }}">{{ include.entry.title | escape }}</a></h1>
+  {% else %}
+  <h1>{{ include.entry.title | escape }}</h1>
+  {% endif %}
+  <div class="prose">
+    {{ include.body }}
+  </div>
+</article>

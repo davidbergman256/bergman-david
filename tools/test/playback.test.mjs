@@ -10,8 +10,9 @@ test("the render is saved at its first sample and finished", () => {
   assert.equal(LAST, 4096);
 });
 
-test("the reveal takes a second", () => {
-  assert.equal(REVEAL, 1000);
+test("the grain is still visible after half a second and clears in under two", () => {
+  assert.ok(shareFor(samplesAt(500)) > 0.45);
+  assert.ok(REVEAL > 1000 && REVEAL < 2000);
 });
 
 test("the first frame alone holds one sample, and next to none of it holds them all", () => {
@@ -34,11 +35,11 @@ test("the share of the first frame only falls", () => {
   }
 });
 
-test("the reveal runs from one sample to the last, each doubling as long as the one before", () => {
+test("the reveal runs from one sample to the last, easing into the fade", () => {
   close(samplesAt(0), 1);
   close(samplesAt(REVEAL), LAST);
-  close(samplesAt(REVEAL / 2), 64);
-  close(samplesAt(REVEAL / 12), 2);
+  assert.ok(samplesAt(REVEAL / 2) < 64);
+  for (let t = 1; t <= REVEAL; t++) assert.ok(samplesAt(t) > samplesAt(t - 1));
 });
 
 test("before the reveal and after it the count holds", () => {
@@ -46,8 +47,10 @@ test("before the reveal and after it the count holds", () => {
   close(samplesAt(60_000), LAST);
 });
 
-test("the counter stops at 99.84 and never says 100", () => {
-  assert.equal(format(4096), "99.84");
-  assert.equal(format(1), "90.0");
-  assert.ok(!format(1e12).startsWith("100"));
+test("the counter keeps its nines until the finished frame", () => {
+  assert.equal(format(FIRST), "90.0");
+  assert.equal(format(100), "99.00");
+  assert.equal(format(LAST - 1), "99.84");
+  assert.equal(format(LAST), "100");
+  assert.equal(format(LAST + 1), "100");
 });

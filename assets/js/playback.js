@@ -5,14 +5,13 @@
 //
 // The two are (as good as) independent, so a mix with share `a` of the
 // first frame has the noise of 1 / (a² + (1 - a)² / LAST) samples: one at
-// a = 1, LAST as a nears 0. That is the count the counter shows, so it
-// never claims more than the picture holds. (Exact in linear light, which
-// is what the page mixes.)
+// a = 1, LAST as a nears 0. We use this count to mix the two frames in
+// linear light and drive the counter during the reveal.
 
 export const FIRST = 1, LAST = 4096;
 // The sample counts the render saves (tools/render-desk/render.js).
 export const CHECKPOINTS = [FIRST, LAST];
-export const REVEAL = 1000; // ms
+export const REVEAL = 1800; // ms
 
 // Monte Carlo noise falls as 1/√n, so the picture is 1 - 0.1/√n resolved:
 // 90% at one sample, 99% at a hundred, 99.9% at ten thousand.
@@ -20,8 +19,9 @@ export function fidelity(n) {
   return 100 * (1 - 0.1 / Math.sqrt(Math.max(n, 1)));
 }
 
-// Truncated, never rounded up: the display must never say 100.
+// Only the finished picture gets 100%. Keep the extra nines as it clears.
 export function format(n) {
+  if (n >= LAST) return "100";
   const f = fidelity(n);
   const decimals = Math.min(8, 1 + Math.floor(Math.log10(Math.max(n, 1)) / 2));
   const k = 10 ** decimals;
@@ -40,8 +40,8 @@ export function shareFor(m) {
   return (k + Math.sqrt(Math.max(0, k * k - (1 + k) * (k - want)))) / (1 + k);
 }
 
-// The samples held `ms` into the reveal: each doubling takes as long as the
-// last, as the eye counts them.
+// Ease into the doublings so the grain survives the initial fade from black.
 export function samplesAt(ms) {
-  return LAST ** Math.min(1, Math.max(0, ms / REVEAL));
+  const t = Math.min(1, Math.max(0, ms / REVEAL));
+  return LAST ** (t ** 1.5);
 }
