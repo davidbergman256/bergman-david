@@ -50,7 +50,9 @@ pt.minSamples = 0;
 pt.fadeDuration = 0;
 pt.bounces = 6;
 pt.multipleImportanceSampling = true;
-pt.tiles.set(2, 2);
+// a crop is small enough to trace whole: in tiles, each sample is four
+// draws, and the waiting between draws is most of the time on a fast card
+pt.tiles.set(1, 1);
 pt.textureSize.set(2048, 2048);
 const gl = renderer.getContext();
 const tick = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs a render page in headless Chrome on this Mac's GPU until the page
+# Runs a render page in headless Chrome on this machine's GPU until the page
 # says it is done, apart from the app you are working in (a long render in
 # a visible tab can take the whole app down with it).
 #   tools/render-desk/render.sh haze.html            the lamp's haze map, which the next two need
@@ -13,9 +13,17 @@ PAGE=${1:-index.html}
 QUERY="clearcoat=off${2:+&$2}"
 PORT=$((9500 + RANDOM % 400))
 PROFILE=$(mktemp -d)
-caffeinate -i -s "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+# on a Mac, this machine's GPU through Metal; on Linux (a rented machine
+# with an NVIDIA card: see README), the card through Vulkan (through its
+# OpenGL, ANGLE=gl-egl, Chrome loses the WebGL context within a minute)
+if [ "$(uname)" = Darwin ]; then
+  CHROME_BIN=(caffeinate -i -s "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --use-angle=metal)
+else
+  CHROME_BIN=(google-chrome --no-sandbox --disable-gpu-sandbox --disable-gpu-watchdog --use-angle="${ANGLE:-vulkan}")
+fi
+"${CHROME_BIN[@]}" \
   --headless=new --user-data-dir="$PROFILE" --no-first-run \
-  --use-angle=metal --enable-gpu --ignore-gpu-blocklist \
+  --enable-gpu --ignore-gpu-blocklist \
   --disable-background-timer-throttling --disable-renderer-backgrounding \
   --remote-debugging-port=$PORT --window-size=1920,1280 \
   "http://127.0.0.1:4100/tools/render-desk/$PAGE?$QUERY" >/dev/null 2>&1 &

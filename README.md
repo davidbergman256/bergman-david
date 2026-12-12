@@ -30,7 +30,7 @@ How the picture is made:
 - What moves is a clip (`assets/js/clips.js`): the part of the picture around a thing, rendered with the thing at each step of its motion, and drawn over the picture.
 - `assets/desk/objects.png` says what the pointer is over, and `depth.webp` shifts the picture a little as the pointer moves.
 
-To render it again after changing the scene or the camera (a Mac with Chrome; about an hour for the haze, two and a half for the frames and as long for the clips):
+To render it again after changing the scene or the camera (a Mac with Chrome; about forty minutes for the haze, an hour and a quarter for the frames and some four hours for the clips, with the Mac hard to use meanwhile; see below for doing it on rented machines instead):
 
 ```bash
 node tools/render-desk/serve.mjs
@@ -55,6 +55,14 @@ tools/render-desk/render.sh
 ```bash
 tools/render-desk/render.sh clips.html
 ```
+
+The same on a rented Linux machine with an NVIDIA card (the frames take about a quarter of an hour on an RTX 4090). Copy the repo there, without `tools/render-desk/previews`, and in its folder:
+
+```bash
+tools/render-desk/linux-setup.sh
+```
+
+That installs Node and Chrome and starts the server; then run `render.sh` as above and copy `assets/desk` (and `tools/render-desk/haze.bin`, if the haze was rendered there) back. The clips can be shared out over several machines, one `render.sh clips.html "samples=2048&only=NAME,NAME"` each: copy back each machine's `clip-NAME-*.webp`, and `clips.json` from any one of them (the places in it don't depend on the machine). Render the frames and the clips on the same kind of machine, so a clip's crop matches the picture round it.
 
 Then bump `VERSION` in `assets/js/light.js` and the `?v=` of `objects.png`, `depth.webp` and the three preloaded frames in `index.html`, so nobody is shown the old ones. `http://127.0.0.1:4100/tools/render-desk/model.html` shows the scene live, for working on it; `tools/render-desk/snap.sh` takes pictures of that view.
 

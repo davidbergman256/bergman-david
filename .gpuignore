@@ -1,0 +1,5 @@
+tools/render-desk/previews
+_site
+.jekyll-cache
+.agents
+.claude
