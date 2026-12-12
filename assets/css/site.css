@@ -111,10 +111,14 @@ a:hover {
    still image of the finished render stands in. */
 .scene canvas {
   visibility: hidden;
+  opacity: 0;
 }
 
+/* it comes up out of the black, quickly */
 .scene.has-view canvas {
   visibility: visible;
+  opacity: 1;
+  transition: opacity 250ms ease-out;
 }
 
 .scene.has-view img,
@@ -288,7 +292,8 @@ button.label:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .label,
-  .hint {
+  .hint,
+  .scene.has-view canvas {
     transition: none;
   }
 }

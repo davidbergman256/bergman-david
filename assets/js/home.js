@@ -1,31 +1,37 @@
-// The homepage: the desk, path traced once in advance (tools/render-desk/)
-// and played back as if rendering live. Each checkpoint is three pictures,
-// one per group of lights (light.js); the view (view.js) adds them up,
-// crossfades two checkpoints and shifts the picture by depth as the cursor
-// moves. One textured quad, nothing path traced here.
-// The counter is the convergence of the picture on screen; see playback.js
-// for how a crossfade's sample count is worked out.
+// The homepage: the desk, path traced once in advance (tools/render-desk/).
+// The finished picture is three pictures, one per group of lights
+// (light.js); the view (view.js) adds them up and shifts the picture by
+// depth as the cursor moves. Nothing is path traced here.
+// The picture comes in as a render does, in a second: the render's first
+// sample is mixed with the finished one, less and less of it (playback.js).
+// The counter is the convergence of the picture on screen.
 // The things on the desk answer the pointer: see touch.js.
 
-import { CHECKPOINTS, frameAt, advance, format } from "./playback.js?v=43";
-import { PASSES, RENDERED_TO, passUrl, STILL_URL } from "./light.js?v=43";
-import { createView } from "./view.js?v=43";
-import { touch } from "./touch.js?v=43";
+import { FIRST, LAST, REVEAL, samplesAt, shareFor, format } from "./playback.js?v=44";
+import { PASSES, passUrl, STILL_URL } from "./light.js?v=44";
+import { createView } from "./view.js?v=44";
+import { touch } from "./touch.js?v=44";
 
 const scene = document.querySelector("[data-scene]");
 const canvas = document.querySelector("[data-view]");
 const counter = document.querySelector("[data-nines]");
 const calm = !matchMedia("(prefers-reduced-motion: no-preference)").matches;
-const RENDERED = CHECKPOINTS.filter((n) => n <= RENDERED_TO);
-const LAST = RENDERED.at(-1);
+// On a slow or metered connection the first sample isn't fetched: it would
+// only hold the finished picture up. (The same test is in index.html, which
+// starts fetching it before this script runs.)
+const slow = navigator.connection?.saveData || /(^|-)(2g|3g)$/.test(navigator.connection?.effectiveType ?? "");
+// The finished picture waits this long for the first sample, so the two can
+// start together; after that it is shown as it is.
+const GRACE = 150;
 
 const show = (n) => (counter.textContent = `${format(n)}%`);
 
-// One checkpoint: its three pictures, decoded. Rejects if any is missing.
-async function load(n) {
+// One frame: its three pictures, decoded. Rejects if any is missing.
+async function load(n, priority = "high") {
   const images = await Promise.all(
     PASSES.map(async (pass) => {
       const img = new Image();
+      img.fetchPriority = priority; // as index.html asked for it
       img.src = passUrl(pass, n);
       await img.decode();
       return img;
@@ -43,53 +49,48 @@ if (!view) {
   document.querySelector("[data-still]").src = STILL_URL;
   show(LAST);
 } else {
-  let settled; // resolves when the picture has finished loading
-  if (calm) {
-    // Without motion: the last checkpoint and its count, at once.
-    settled = load(LAST).then((frame) => {
-      view.show(frame, null, 0);
-      show(LAST);
-    });
-  } else {
-    settled = play(view);
-  }
-  touch(view, { calm, settled: settled.catch(() => {}) });
+  const finished = load(LAST);
+  const first = calm || slow ? null : load(FIRST, "low").catch(() => null);
+  develop(view, first, finished).catch(() => {});
+  // the things on the desk start answering once the finished picture is in
+  touch(view, { calm, lazy: slow, settled: finished.then(() => {}, () => {}) });
 }
 
-// Plays the checkpoints as they arrive. Resolves when the last has loaded.
-function play(view) {
-  // Fetch the checkpoints in order. The clock never runs past the last one
-  // ready, so the counter can't get ahead of the picture on a slow connection.
-  const frames = new Map();
-  let loadedUpTo = 0, ended = false;
-  const loading = (async () => {
-    for (const n of RENDERED) {
-      try {
-        frames.set(n, await load(n));
-      } catch {
-        break; // hold at the last good checkpoint
-      }
-      loadedUpTo = n;
-    }
-    ended = true;
-  })();
-
-  let samples = 0;
-  let last = performance.now();
-  const loop = (now) => {
-    samples = advance(samples, now - last, loadedUpTo);
-    last = now;
-    if (samples >= 1) {
-      const f = frameAt(samples);
-      // at the last checkpoint there is nothing to fade toward
-      const over = f.hi !== null && f.w > 0 ? frames.get(f.hi) : null;
-      if (frames.has(f.lo)) view.show(frames.get(f.lo), over ?? null, over ? f.w : 0);
-      show(f.shown);
-      for (const k of frames.keys()) if (k < f.lo) frames.delete(k); // behind the clock: not needed again
-    }
-    // stop at the last checkpoint there is, or the last that loaded
-    if (!(ended && samples >= loadedUpTo)) requestAnimationFrame(loop);
+// Shows the picture: the first sample as soon as it is here, the finished
+// one over it as a render would get there, or the finished one alone.
+async function develop(view, first, finished) {
+  const after = (ms) => new Promise((r) => setTimeout(r, ms, null));
+  const whole = (frame) => {
+    view.show(frame, null, 0);
+    show(LAST);
   };
-  requestAnimationFrame(loop);
-  return loading;
+  if (!first) return whole(await finished);
+
+  let noisy = await Promise.race([first, finished.then(() => null)]);
+  if (noisy) {
+    // the first sample came first: show it while the rest arrives
+    view.show(noisy, null, 0);
+    show(FIRST);
+  } else {
+    noisy = await Promise.race([first, after(GRACE)]);
+  }
+  const done = await finished;
+  if (!noisy) return whole(done);
+
+  await new Promise((resolve) => {
+    let t0 = null;
+    const frame = (now) => {
+      t0 ??= now;
+      const ms = now - t0;
+      if (ms >= REVEAL) {
+        whole(done);
+        return resolve();
+      }
+      const m = samplesAt(ms);
+      view.show(noisy, done, 1 - shareFor(m));
+      show(m);
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
 }

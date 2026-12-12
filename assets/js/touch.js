@@ -13,12 +13,12 @@
 // link or button ([data-for] in index.html), shown while its thing is
 // pointed at, so a keyboard reaches everything a mouse does.
 
-import { loadObjects } from "./objects.js?v=43";
-import { PASSES, CLIPS_URL, clipUrl } from "./light.js?v=43";
-import { START, step } from "./pointing.js?v=43";
-import { CLIPS, FRAME, advance, frameOf, waits } from "./clips.js?v=43";
-import * as speakers from "./speakers.js?v=43";
-import { loadSong, openPlayer } from "./song.js?v=43";
+import { loadObjects } from "./objects.js?v=44";
+import { PASSES, CLIPS_URL, clipUrl } from "./light.js?v=44";
+import { START, step } from "./pointing.js?v=44";
+import { CLIPS, FRAME, advance, frameOf, waits } from "./clips.js?v=44";
+import * as speakers from "./speakers.js?v=44";
+import { loadSong, openPlayer } from "./song.js?v=44";
 
 // How much brighter a screen is while pointed at.
 const SCREEN_LIT = 1.8;
@@ -45,7 +45,7 @@ const LINGER = 300;
 // follows the first swipe stays this long (ms).
 const SWIPE_MIN = 30, HINT_STAYS = 6000;
 
-export async function touch(view, { calm, settled }) {
+export async function touch(view, { calm, lazy, settled }) {
   let objectAt;
   try {
     objectAt = await loadObjects();
@@ -183,10 +183,15 @@ export async function touch(view, { calm, settled }) {
           for (const [other, c] of clips) if (c.clip.object === clip.object) clips.delete(other);
         }
         run();
-        // once the picture is in, read the clips before they are asked for
-        settled.then(async () => {
-          for (const name of clips.keys()) await read(name);
-        });
+        // once the picture is in, read the clips before they are asked for,
+        // the small ones first (on a slow connection, `lazy`, only as each
+        // is asked for)
+        if (!lazy) {
+          const size = ({ place }) => place.cols * place.w * place.rows * place.h;
+          settled.then(async () => {
+            for (const [name] of [...clips].sort((a, b) => size(a[1]) - size(b[1]))) await read(name);
+          });
+        }
       })
       .catch(() => {});
   }

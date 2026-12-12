@@ -8,9 +8,9 @@
 // moving (clips.js), each the same sheet again, faded out toward the edges
 // of its place.
 
-import { PASSES, GLSL } from "./light.js?v=43";
-import { DEPTH, NOTHING, disparity, offsetFor, sourceUV, swipeTo, EASE, GRIP } from "./parallax.js?v=43";
-import { FRAME, FEATHER } from "./clips.js?v=43";
+import { PASSES, GLSL } from "./light.js?v=44";
+import { DEPTH, NOTHING, disparity, offsetFor, sourceUV, swipeTo, EASE, GRIP } from "./parallax.js?v=44";
+import { FRAME, FEATHER } from "./clips.js?v=44";
 
 // The sheet: GRID squares across and down. A corner is `point`: where it is
 // in the picture (0…1, y up) and the depth of the nearest thing in the four
@@ -478,8 +478,8 @@ export async function createView(canvas) {
   }
 
   return {
-    // The playback's state: frame `under` shown fully, `over` (or null) on
-    // top at `weight`.
+    // What is shown: frame `under`, with `over` (or null) mixed in at
+    // `weight`.
     show(under, over, weight) {
       [lo, hi, w] = [under, over, weight];
       request();
