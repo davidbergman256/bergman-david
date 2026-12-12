@@ -14,11 +14,12 @@ What each thing does (`assets/js/touch.js`):
 | Thing | Pointed at | Clicked |
 |---|---|---|
 | Monitor | brightens; the project names show beside it | goes to `/projects/` |
-| Notebook | its pages turn | goes to `/blog/` |
+| Laptop | brightens; the same project names show | goes to `/projects/` |
+| Notebook | rises a little, its pages fanning open | goes to `/blog/` |
 | Lamp | | off, and on again |
-| Speakers | their cones move | plays the song; again stops it |
-| Violin | lifts off the desk | |
-| Chips | their stacks split | |
+| Speakers | their cones move; the label shows beside the one pointed at | plays the song; again stops it |
+| Violin | lifts off the desk, and its bow with it | |
+| Chips | float up, the stacks opening from the top | |
 
 On a phone the first tap on a thing points at it and a second tap clicks it. Each thing with a click also has a label in `index.html`, a real link or button, so the keyboard reaches it. The project names beside the monitor are that list in `index.html`; keep it in step with `/projects/`.
 
@@ -29,7 +30,7 @@ How the picture is made:
 - What moves is a clip (`assets/js/clips.js`): the part of the picture around a thing, rendered with the thing at each step of its motion, and drawn over the picture.
 - `assets/desk/objects.png` says what the pointer is over, and `depth.webp` shifts the picture a little as the pointer moves.
 
-To render it again after changing the scene or the camera (a Mac with Chrome; about an hour for the haze, two and a half for the frames and as long for the clips):
+To render it again after changing the scene or the camera (a Mac with Chrome; about forty minutes for the haze, an hour and a quarter for the frames and some four hours for the clips, with the Mac hard to use meanwhile; see below for doing it on rented machines instead):
 
 ```bash
 node tools/render-desk/serve.mjs
@@ -55,6 +56,14 @@ tools/render-desk/render.sh
 tools/render-desk/render.sh clips.html
 ```
 
+The same on a rented Linux machine with an NVIDIA card (the frames take about a quarter of an hour on an RTX 4090). Copy the repo there, without `tools/render-desk/previews`, and in its folder:
+
+```bash
+tools/render-desk/linux-setup.sh
+```
+
+That installs Node and Chrome and starts the server; then run `render.sh` as above and copy `assets/desk` (and `tools/render-desk/haze.bin`, if the haze was rendered there) back. The clips can be shared out over several machines, one `render.sh clips.html "samples=2048&only=NAME,NAME"` each: copy back each machine's `clip-NAME-*.webp`, and `clips.json` from any one of them (the places in it don't depend on the machine). Render the frames and the clips on the same kind of machine, so a clip's crop matches the picture round it.
+
 Then bump `VERSION` in `assets/js/light.js` and the `?v=` of `objects.png`, `depth.webp` and the three preloaded frames in `index.html`, so nobody is shown the old ones. `http://127.0.0.1:4100/tools/render-desk/model.html` shows the scene live, for working on it; `tools/render-desk/snap.sh` takes pictures of that view.
 
 The notebook's handwriting is a post (`POST` in `assets/js/scene/notebook.js`), drawn into the render: to show another, change it there and render again.
@@ -77,6 +86,8 @@ To set it up, once:
    Paste the app's client ID and client secret when it asks, and allow the app on the Spotify page it opens. It stores the three secrets the workflow needs (`SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN`) in the GitHub repository through the `gh` command and starts "Song of the month" once. From then on it runs daily.
 
 If the workflow starts failing with "Spotify refused the refresh token", run step 2 again.
+
+The cones don't follow the song's sound. The player is Spotify's own frame, which gives a page no sound to listen to, and Spotify's terms for developers forbid analysing its recordings or timing pictures to them. So the cones play a bar of kicks of their own (`bass` in `assets/js/speakers.js`), kept in time with the player's clock, at the song's tempo when Deezer's catalogue knows it (the workflow looks it up and writes `bpm` into `assets/song.json`) and at 120 beats a minute when it doesn't.
 
 ## The 3D libraries
 

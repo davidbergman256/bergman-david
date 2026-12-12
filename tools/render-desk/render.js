@@ -10,7 +10,9 @@
 // ?pass=NAME renders only that pass (the still then takes the other passes
 // from the frames already saved).
 // ?preview renders 64 samples at half size with every light on, saves it as
-// a preview, and reloads by itself whenever the scene changes.
+// a preview, and reloads by itself whenever the scene changes. With
+// ?crop=x,y,w,h it renders that part of the picture at full size instead,
+// and ?pose=NAME:VALUE puts a thing at a step of its motion first.
 // ?clearcoat=off renders without any material's clear coat. On this Mac's
 // GPU (Chrome's Metal backend, Apple M5) materials with a clear coat (the
 // desk top, the violin) have come out black; in software rendering
@@ -38,7 +40,10 @@ for (const level of ["error", "warn"]) {
 
 const params = new URLSearchParams(location.search);
 const PREVIEW = params.has("preview");
-const W = PREVIEW ? 960 : 1920, H = PREVIEW ? 640 : 1280;
+// a preview of one part of the picture at full size: ?crop=x,y,w,h, in the
+// picture's pixels, and ?pose=chips:1,cones:0.009 to look at a step of a motion
+const crop = PREVIEW && params.has("crop") ? params.get("crop").split(",").map(Number) : null;
+const W = crop ? crop[2] : PREVIEW ? 960 : 1920, H = crop ? crop[3] : PREVIEW ? 640 : 1280;
 const status = document.getElementById("status");
 const stopAt = +(params.get("to") ?? (PREVIEW ? 64 : CHECKPOINTS.at(-1)));
 const todo = PREVIEW ? [stopAt] : CHECKPOINTS.filter((n) => n <= stopAt);
@@ -58,9 +63,11 @@ renderer.toneMapping = T.AgXToneMapping;
 renderer.toneMappingExposure = 1.0;
 document.body.appendChild(renderer.domElement);
 
-const { scene, light, haze } = await buildDesk();
+const { scene, light, haze, pose } = await buildDesk();
+if (PREVIEW) for (const kv of (params.get("pose") ?? "").split(",").filter(Boolean)) pose[kv.split(":")[0]]?.(+kv.split(":")[1]);
 const addHaze = PREVIEW ? null : await loadHaze();
-const camera = makeCamera(W / H);
+const camera = makeCamera(crop ? 1.5 : W / H);
+if (crop) camera.setViewOffset(1920, 1280, ...crop);
 if (params.get("clearcoat") === "off") {
   let n = 0;
   scene.traverse((o) => {

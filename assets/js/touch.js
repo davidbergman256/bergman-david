@@ -1,28 +1,40 @@
 // The things on the desk that answer the visitor (home.js starts this once
 // the picture is up):
 //   monitor   brightens; the project names show beside it; click: /projects/
-//   notebook  its pages turn; click: /blog/
+//   laptop    the same, with its own screen: brightens, the names, /projects/
+//   notebook  rises, its pages fanning open; click: /blog/
 //   lamp      click: off, and on again
 //   speakers  their cones move; click: the song starts, and stops
-//   violin    lifts off the desk
-//   chips     their stacks split
+//   violin    lifts off the desk, and its bow with it
+//   chips     float up, their stacks opening
 // What is pointed at comes from the object map (objects.js) and the rules
 // in pointing.js; the moving is clips drawn over the picture (clips.js,
 // view.js). Each thing with a click also has a label in the page, a real
 // link or button ([data-for] in index.html), shown while its thing is
 // pointed at, so a keyboard reaches everything a mouse does.
 
-import { loadObjects } from "./objects.js?v=39";
-import { PASSES, CLIPS_URL, clipUrl } from "./light.js?v=39";
-import { START, step } from "./pointing.js?v=39";
-import { CLIPS, advance, frameOf } from "./clips.js?v=39";
-import * as speakers from "./speakers.js?v=39";
-import { loadSong, openPlayer } from "./song.js?v=39";
+import { loadObjects } from "./objects.js?v=40";
+import { PASSES, CLIPS_URL, clipUrl } from "./light.js?v=40";
+import { START, step } from "./pointing.js?v=40";
+import { CLIPS, advance, frameOf, waits } from "./clips.js?v=40";
+import * as speakers from "./speakers.js?v=40";
+import { loadSong, openPlayer } from "./song.js?v=40";
 
-// How much brighter the monitor is while pointed at.
-const MONITOR_LIT = 1.8;
+// How much brighter a screen is while pointed at.
+const SCREEN_LIT = 1.8;
+// Which light is each screen's (light.js): the laptop's is the "rest" pass.
+const LIGHT_OF = { monitor: "monitor", laptop: "rest" };
 // Where a click on a thing goes.
-const GOES_TO = { monitor: "/projects/", notebook: "/blog/" };
+const GOES_TO = { monitor: "/projects/", laptop: "/projects/", notebook: "/blog/" };
+// A thing whose label is another thing's: the laptop shows the monitor's
+// project names, which sit between the two.
+const LABEL_OF = { laptop: "monitor" };
+const labelOf = (name) => LABEL_OF[name] ?? name;
+// The speakers' label goes beside the one pointed at. Left of this share of
+// the picture's width is the left speaker; each place is the label's left
+// and top, in percent of the picture (the left one as in index.html).
+const SPEAKERS_SPLIT = 0.41;
+const SPEAKER_LABEL = { left: ["21.4%", "38%"], right: ["50.8%", "18.5%"] };
 // A label stays this long after the pointer leaves its thing, so the
 // pointer can cross the gap between a thing and its label.
 const LINGER = 300;
@@ -41,9 +53,9 @@ export async function touch(view, { calm, settled }) {
   const holder = document.querySelector("[data-player]");
 
   // ---- the lights: each eases to where it is wanted, the lamp over
-  // 150 ms, the monitor over 200
-  const gain = { lamp: 1, monitor: 1 }, want = { lamp: 1, monitor: 1 };
-  const TIME = { lamp: 150, monitor: 200 };
+  // 150 ms, the screens over 200
+  const gain = { lamp: 1, monitor: 1, rest: 1 }, want = { lamp: 1, monitor: 1, rest: 1 };
+  const TIME = { lamp: 150, monitor: 200, rest: 200 };
   let easing = false, easedAt = 0;
   const ease = (now) => {
     const dt = Math.max(0, now - easedAt); // a frame can be stamped before the call that asked for it
@@ -71,9 +83,23 @@ export async function touch(view, { calm, settled }) {
   // ---- the clips: where each is in its motion, and its pictures once read
   let pointed = null; // the thing pointed at
   let sound = speakers.START;
+  let song = null;
   const clips = new Map(); // name -> { clip, place, p, images, loading }
   let ticking = false, tickedAt = 0;
   const wanted = (c) => (c.object === "speakers" ? speakers.moving(sound) : pointed === c.object);
+  // Clips of one thing play together or not at all.
+  const ready = (object) => {
+    for (const c of clips.values()) if (c.clip.object === object && !c.images) return false;
+    return true;
+  };
+  // One thing moves at a time where crops overlap: each crop shows its
+  // neighbours at rest, so a thing waits at rest until the things its crop
+  // touches are back down, and those hurry (HURRY times as fast).
+  const HURRY = 2.5;
+  // How far into the song the speakers are, in ms: the player's own clock
+  // while it plays, carried on between its reports; any clock otherwise.
+  let heard = null; // { ms, at }: what the player last said, and when
+  const songTime = (now) => (sound.playing && heard ? heard.ms + (now - heard.at) : now);
   const read = (name) => {
     const c = clips.get(name);
     if (!c || c.loading) return c?.loading;
@@ -101,14 +127,17 @@ export async function touch(view, { calm, settled }) {
     for (const [name, c] of clips) {
       const on = wanted(c.clip);
       if (on && !c.images) read(name);
-      c.p = advance(c.clip, c.p, on && !!c.images, dt);
-      if (c.p > 0 || (on && c.images)) more = true;
-      const f = c.images && frameOf(c.clip, c.p, now);
-      if (f) draw.push({ name, object: c.clip.object, images: c.images, ...c.place, ...f });
+      const go = on && ready(c.clip.object) && !waits(c, clips.values());
+      const hurry = !on && c.clip.play === "hold" && pointed && pointed !== c.clip.object ? HURRY : 1;
+      c.p = advance(c.clip, c.p, go, dt * hurry);
+      if (c.p > 0 || (on && ready(c.clip.object))) more = true; // also while it waits its turn
+      const f = c.images && frameOf(c.clip, c.p, c.clip.play === "drive" ? speakers.bass(songTime(now), song?.bpm) : 0);
+      if (f) draw.push({ name, object: c.clip.object, round: !!c.clip.round, images: c.images, ...c.place, ...f });
     }
-    // crops overlap, and each shows its neighbours at rest: the thing
-    // pointed at goes on last, so nothing is drawn over it
-    draw.sort((a, b) => (a.object === pointed) - (b.object === pointed));
+    // the thing pointed at goes over the others, and the woofers, cut
+    // round and always moving while the song plays, over everything
+    const layer = (d) => (d.round ? 2 : d.object === pointed ? 1 : 0);
+    draw.sort((a, b) => layer(a) - layer(b));
     view.clips(draw);
     ticking = more;
     if (more) requestAnimationFrame(tick);
@@ -127,6 +156,12 @@ export async function touch(view, { calm, settled }) {
           const place = index?.clips?.[name];
           if (place && place.frames === clip.values.length) clips.set(name, { clip, place, p: 0, images: null, loading: null });
         }
+        // a thing with a clip missing (not rendered yet, or rendered for an
+        // older motion) doesn't move at all: half of it would
+        for (const [name, clip] of Object.entries(CLIPS)) {
+          if (clips.has(name)) continue;
+          for (const [other, c] of clips) if (c.clip.object === clip.object) clips.delete(other);
+        }
         run();
         // once the picture is in, read the clips before they are asked for
         settled.then(async () => {
@@ -140,7 +175,7 @@ export async function touch(view, { calm, settled }) {
   const clickable = (name) => name in GOES_TO || name === "lamp" || (name === "speakers" && sound.song);
   const lingering = new Map(); // label -> timer
   const showLabel = (name, on) => {
-    const el = labels.get(name);
+    const el = labels.get(labelOf(name));
     if (!el) return;
     clearTimeout(lingering.get(el));
     if (on) el.classList.add("on");
@@ -157,12 +192,21 @@ export async function touch(view, { calm, settled }) {
     if (name === pointed) return;
     showLabel(pointed, false);
     // only one label at a time: the one left behind goes at once
-    if (name) for (const [other, el] of labels) if (other !== name) (clearTimeout(lingering.get(el)), el.classList.remove("on"));
+    if (name) for (const [other, el] of labels) if (other !== labelOf(name)) (clearTimeout(lingering.get(el)), el.classList.remove("on"));
     showLabel(name, true);
     if ((pointed === "speakers") !== (name === "speakers")) sound = speakers.step(sound, name === "speakers" ? "enter" : "leave");
     pointed = name;
-    light("monitor", name === "monitor" ? MONITOR_LIT : 1);
+    for (const [screen, pass] of Object.entries(LIGHT_OF)) light(pass, name === screen ? SCREEN_LIT : 1);
     run();
+  };
+  // Puts the speakers' label beside the left or the right speaker. The
+  // page's own rule for upright screens (site.css) overrides both places.
+  let side = "left";
+  const besideSpeaker = (which) => {
+    if (which === side) return;
+    side = which;
+    [speakersLabel.style.left, speakersLabel.style.top] = SPEAKER_LABEL[side];
+    speakersLabel.classList.toggle("left", side === "left");
   };
 
   // ---- the song
@@ -170,11 +214,10 @@ export async function touch(view, { calm, settled }) {
   const hear = (event) => {
     const before = sound;
     sound = speakers.step(sound, event);
-    if (before.open && !sound.open) (closePlayer?.(), (closePlayer = null));
+    if (before.open && !sound.open) (closePlayer?.(), (closePlayer = null), (heard = null));
     writeLabels();
     run();
   };
-  let song = null;
   loadSong().then((found) => {
     if (!found) return;
     song = found;
@@ -185,6 +228,7 @@ export async function touch(view, { calm, settled }) {
     hear("press");
     if (!before.open && sound.open) {
       closePlayer = openPlayer(holder, song.id, {
+        position: (ms) => (heard = { ms, at: performance.now() }),
         sound: () => hear("sound"),
         silence: () => hear("silence"),
         ended: () => hear("ended"),
@@ -210,14 +254,17 @@ export async function touch(view, { calm, settled }) {
     point(state.hover);
     if (next.act) act(next.act);
   };
-  // The thing under an event: its label counts as the thing itself; the
-  // rest of the page's links and the player are not the desk.
+  // The thing under an event: its label counts as the thing itself (the
+  // one pointed at, where two things share a label); the rest of the
+  // page's links and the player are not the desk.
   const under = (e) => {
     const label = e.target.closest?.("[data-for]");
-    if (label) return label.dataset.for;
+    if (label) return labelOf(state.hover) === label.dataset.for ? state.hover : label.dataset.for;
     if (e.target.closest?.("a, button, [data-player]")) return null;
     const p = view.at(e.clientX, e.clientY);
-    return p && objectAt(p[0], p[1]);
+    const name = p && objectAt(p[0], p[1]);
+    if (name === "speakers") besideSpeaker(p[0] < SPEAKERS_SPLIT ? "left" : "right");
+    return name;
   };
   let finger = false; // whether the last press was a finger's
   addEventListener("pointerdown", (e) => (finger = e.pointerType === "touch"), true);
@@ -237,7 +284,11 @@ export async function touch(view, { calm, settled }) {
   });
   for (const [name, el] of labels) {
     // focus from the keyboard points at the thing; a mouse's press doesn't
-    el.addEventListener("focusin", (e) => e.target.matches(":focus-visible") && send({ type: "focus", object: name }));
+    el.addEventListener("focusin", (e) => {
+      if (!e.target.matches(":focus-visible")) return;
+      if (name === "speakers") besideSpeaker("left"); // the keyboard's place for it
+      send({ type: "focus", object: name });
+    });
     el.addEventListener("focusout", (e) => el.contains(e.relatedTarget) || send({ type: "blur" }));
   }
   lampLabel.hidden = false; // hidden in the page until it can do something

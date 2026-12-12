@@ -5,9 +5,9 @@
 // parts of the picture where something is moving (clips.js), each one more
 // quad, faded out toward its edges.
 
-import { PASSES, GLSL } from "./light.js?v=39";
-import { DEPTH, disparity, offsetFor, sourceUV, EASE } from "./parallax.js?v=39";
-import { FRAME, FEATHER } from "./clips.js?v=39";
+import { PASSES, GLSL } from "./light.js?v=40";
+import { DEPTH, disparity, offsetFor, sourceUV, EASE } from "./parallax.js?v=40";
+import { FRAME, FEATHER } from "./clips.js?v=40";
 
 const VERTEX = `
 attribute vec2 corner;
@@ -27,14 +27,14 @@ precision highp float;
 precision mediump float;
 #endif
 uniform sampler2D loLamp, loMonitor, loRest, hiLamp, hiMonitor, hiRest, depth;
-uniform float w, focus, lamp, monitor;
+uniform float w, focus, lamp, monitor, rest;
 uniform vec2 offset;
 varying vec2 uv;
 ${GLSL}
 vec3 lit( sampler2D l, sampler2D m, sampler2D r, vec2 p ) {
   return lamp * decodeLight( texture2D( l, p ).rgb )
     + monitor * decodeLight( texture2D( m, p ).rgb )
-    + decodeLight( texture2D( r, p ).rgb );
+    + rest * decodeLight( texture2D( r, p ).rgb );
 }
 void main() {
   // Where did the pixel that lands here come from? See sourceUV.
@@ -57,7 +57,7 @@ precision highp float;
 precision mediump float;
 #endif
 uniform sampler2D cLamp, cMonitor, cRest, depth;
-uniform float focus, lamp, monitor, blend, alpha;
+uniform float focus, lamp, monitor, rest, blend, alpha, round;
 uniform vec2 offset, fade;
 uniform vec4 place, cellA, cellB;
 varying vec2 uv;
@@ -65,7 +65,7 @@ ${GLSL}
 vec3 lit( vec2 p ) {
   return lamp * decodeLight( texture2D( cLamp, p ).rgb )
     + monitor * decodeLight( texture2D( cMonitor, p ).rgb )
-    + decodeLight( texture2D( cRest, p ).rgb );
+    + rest * decodeLight( texture2D( cRest, p ).rgb );
 }
 void main() {
   vec2 from = uv;
@@ -74,7 +74,9 @@ void main() {
   if (q.x <= 0.0 || q.y <= 0.0 || q.x >= 1.0 || q.y >= 1.0) discard;
   vec2 edge = min(q, 1.0 - q) / fade;
   vec3 light = mix( lit( cellA.xy + q * cellA.zw ), lit( cellB.xy + q * cellB.zw ), blend );
-  gl_FragColor = vec4( toSRGB( agx( light ) ), alpha * smoothstep( 0.0, 1.0, min( edge.x, edge.y ) ) );
+  // a round crop fades out over the outer sixth of the oval that fits it
+  float inside = round > 0.5 ? ( 1.0 - length( q * 2.0 - 1.0 ) ) * 6.0 : min( edge.x, edge.y );
+  gl_FragColor = vec4( toSRGB( agx( light ) ), alpha * smoothstep( 0.0, 1.0, inside ) );
 }`;
 const SAMPLERS = ["loLamp", "loMonitor", "loRest", "hiLamp", "hiMonitor", "hiRest", "depth"];
 const DEPTH_UNIT = 6;
@@ -146,7 +148,7 @@ export async function createView(canvas) {
     return t;
   };
   const u = Object.fromEntries(
-    [...SAMPLERS, "w", "focus", "lamp", "monitor", "offset"].map((name) => [name, gl.getUniformLocation(program, name)]),
+    [...SAMPLERS, "w", "focus", "lamp", "monitor", "rest", "offset"].map((name) => [name, gl.getUniformLocation(program, name)]),
   );
   gl.useProgram(program);
   SAMPLERS.forEach((name, unit) => gl.uniform1i(u[name], unit));
@@ -159,7 +161,7 @@ export async function createView(canvas) {
   // picture's lower checkpoint otherwise sits (bind() puts that back).
   const cu = clipProgram
     ? Object.fromEntries(
-        ["cLamp", "cMonitor", "cRest", "depth", "focus", "lamp", "monitor", "blend", "alpha", "offset", "fade", "place", "cellA", "cellB"].map((name) => [name, gl.getUniformLocation(clipProgram, name)]),
+        ["cLamp", "cMonitor", "cRest", "depth", "focus", "lamp", "monitor", "rest", "blend", "alpha", "offset", "fade", "round", "place", "cellA", "cellB"].map((name) => [name, gl.getUniformLocation(clipProgram, name)]),
       )
     : null;
   if (cu) {
@@ -179,6 +181,7 @@ export async function createView(canvas) {
     gl.enable(gl.BLEND);
     gl.uniform1f(cu.lamp, gains.lamp);
     gl.uniform1f(cu.monitor, gains.monitor);
+    gl.uniform1f(cu.rest, gains.rest);
     gl.uniform2f(cu.offset, ox, -oy);
     for (const c of overlays) {
       if (!clipTextures.has(c.name)) clipTextures.set(c.name, PASSES.map((pass) => texture(c.images[pass])));
@@ -190,6 +193,7 @@ export async function createView(canvas) {
       gl.uniform4fv(cu.cellA, cell(c, c.a));
       gl.uniform4fv(cu.cellB, cell(c, c.b));
       gl.uniform2f(cu.fade, FEATHER / c.w, FEATHER / c.h);
+      gl.uniform1f(cu.round, c.round ? 1 : 0);
       gl.uniform1f(cu.blend, c.mix);
       gl.uniform1f(cu.alpha, c.alpha);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -208,7 +212,7 @@ export async function createView(canvas) {
   };
 
   let lo = null, hi = null, w = 0, bound = "";
-  const gains = { lamp: 1, monitor: 1 };
+  const gains = { lamp: 1, monitor: 1, rest: 1 };
   const pointer = { x: 0, y: 0 }; // where the cursor is, -1…1 across the window
   const shown = { x: 0, y: 0 }; // where the picture is, easing toward it
   let pending = false, last = 0, drawn = false;
@@ -246,6 +250,7 @@ export async function createView(canvas) {
     gl.uniform1f(u.w, hi ? w : 0);
     gl.uniform1f(u.lamp, gains.lamp);
     gl.uniform1f(u.monitor, gains.monitor);
+    gl.uniform1f(u.rest, gains.rest);
     const [ox, oy] = offsetFor(shown);
     gl.uniform2f(u.offset, ox, -oy); // the shader's v runs up, the picture's down
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -290,15 +295,18 @@ export async function createView(canvas) {
       [lo, hi, w] = [under, over, weight];
       request();
     },
-    // How strong each light is: 1 is as rendered, 0 is off.
-    light({ lamp, monitor }) {
+    // How strong each light is: 1 is as rendered, 0 is off. `rest` is the
+    // laptop's screen (and the little else that pass holds: see light.js).
+    light({ lamp, monitor, rest = 1 }) {
       gains.lamp = lamp;
       gains.monitor = monitor;
+      gains.rest = rest;
       request();
     },
     // The clips to draw over the picture, each { name, images: { lamp,
     // monitor, rest }, x, y, w, h (its place, in FRAME's pixels), cols, rows,
-    // a, b, mix, alpha (see frameOf in clips.js) }. A clip's pictures are
+    // a, b, mix, alpha (see frameOf in clips.js), round (cut to the oval
+    // that fits its place) }. A clip's pictures are
     // read the first time it is drawn and kept.
     clips(list) {
       if (!list.length && !overlays.length) return;

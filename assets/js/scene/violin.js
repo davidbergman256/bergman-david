@@ -725,5 +725,5 @@ export async function violin(scene) {
   b.position.set(0.065, TOP, -0.025);
   b.rotation.y = 0.16;
   scene.add(b);
-  return v; // the homepage lifts it (desk.js)
+  return { fiddle: v, bow: b }; // the homepage lifts both (desk.js)
 }

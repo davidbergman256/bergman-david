@@ -225,11 +225,9 @@ found a reason to differ:
 
 - **Clips** are rendered at 2048 samples, half the picture's last checkpoint.
   At the first try (48, then 1024) the dim surfaces lit only by bounced
-  light were visibly grainier inside a clip's crop than around it. Frames:
-  violin 8, chips 8, notebook 15, each speaker 2 (cone out, cone in). The
-  violin lifts 3 cm; the chips' lowest third stays down and each chip above
-  hangs 6 mm clear of the one below; a notebook page takes 0.85 s to turn;
-  the cones beat twice a second.
+  light were visibly grainier inside a clip's crop than around it. The
+  violin lifts 3 cm in 8 frames. (The other motions were redone: see Round
+  two.)
 - **The pen** moved off the notebook's right page to the desk in front of
   it: the turning page went through it.
 - **The monitor's label** is the word "projects" (to `/projects/`) above the
@@ -259,3 +257,45 @@ found a reason to differ:
   `hazemap.js`). It is the one part of the picture that is filtered and not
   only traced. The monitor's pass and the rest keep the haze in the scene
   as designed; their light is spread out and leaves no dots.
+
+## Round two
+
+What David asked for after living with the first version (11 December), and
+how each was done. Where this differs from the sections above, this is how
+it is now.
+
+- **Speakers.** New models: an oak cabinet, a black baffle, a pale paper
+  cone in a rubber surround, a small horn tweeter. The woofer is rendered at
+  six places of its cone, from 6 mm in to 12 mm out, and the page draws the
+  place the bass has it at, mixing the two nearest (`coneFrame` in
+  `clips.js`). The bass is not the song's own: the player is Spotify's
+  frame, a page can't hear it, and Spotify's terms for developers forbid
+  analysing its recordings. The cones play a bar of kicks (`bass` in
+  `speakers.js`: strong on one and three, lighter on two and four, a ghost
+  before three, each kick ringing down), kept in time with the player's
+  clock, at the song's tempo when Deezer's catalogue has one for the
+  recording and at 120 otherwise. Only the woofer is in the crop, cut
+  round, so the things beside a speaker can move while the song plays.
+- **The speakers' label** sits beside whichever speaker the pointer is on.
+- **The laptop** is a thing like the monitor: its screen brightens (its
+  light is the "rest" pass, which the page can now turn up like the other
+  two), the project names show where they already were, above and left of
+  it, and a click goes to `/projects/`. The power strip's switch is in the
+  same pass and brightens with it.
+- **The bow** rises with the violin, tip first, in the same clip.
+- **The keyboard** is a new model: an aluminium case with a bevelled rim
+  and sculpted caps, pushed back toward the monitor.
+- **The chips.** The loose ones sit beside the stacks. On hover every chip
+  takes part: the lower 45% of each stack stays, the chips above open from
+  the top down, tilting more the higher they are (as in David's reference
+  picture), and the loose chips lift and tilt too. Twelve frames, shown one
+  at a time: mixing two would show each chip twice.
+- **The notebook** rises about a centimetre and seven pages leave the right
+  side one after another, coming to rest fanned between the two sides. It
+  stays open while pointed at and closes when left. Eighteen frames, shown
+  one at a time.
+- **One thing at a time.** The crops of neighbouring things overlap, and
+  each crop shows its neighbours at rest. So a thing waits until the things
+  its crop touches are back down, and those come down two and a half times
+  as fast as they would alone. The woofers are the exception: their round
+  crops hold nothing else, and they go over everything.
