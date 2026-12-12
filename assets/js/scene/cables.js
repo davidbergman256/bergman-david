@@ -82,8 +82,9 @@ function powerStrip(scene) {
     mesh(new T.CylinderGeometry(0.017, 0.017, 0.0012, 36), face, scene, STRIP(sx, STRIP_TOP + 0.0004, 0));
     for (const hx of [-0.0095, 0.0095]) mesh(new T.CylinderGeometry(0.0024, 0.0024, 0.0006, 16), hole, scene, STRIP(sx + hx, STRIP_TOP + 0.0012, 0));
   }
-  // the switch, lit
-  mesh(new RoundedBoxGeometry(0.018, 0.008, 0.03, 2, 0.003), physical(0x3a0c04, 0.35, { emissive: 0xff4a1a, emissiveIntensity: 1.5 }), scene, STRIP(0.2, STRIP_TOP + 0.003, 0), [0, 0.05, 0]);
+  // the switch, lit (`glows`: the depth map gives its glow one depth, see
+  // tools/render-desk/depth.js)
+  mesh(new RoundedBoxGeometry(0.018, 0.008, 0.03, 2, 0.003), physical(0x3a0c04, 0.35, { emissive: 0xff4a1a, emissiveIntensity: 1.5 }), scene, STRIP(0.2, STRIP_TOP + 0.003, 0), [0, 0.05, 0]).userData.glows = true;
 }
 
 // A plug in socket i: a block on the socket with its strain relief toward
@@ -195,8 +196,8 @@ export function cables(scene) {
     ], r, scene);
   }
 
-  // ---- the keyboard: USB-C out of its back, along its back edge and in front
-  // of the bow, into the laptop's left side
+  // ---- the keyboard: USB-C out of its back, under the board and out of its right
+  // end, into the laptop's left side
   {
     const r = 0.0025;
     const K = frame(0, 0.085, 0.04);

@@ -21,14 +21,14 @@ What each thing does (`assets/js/touch.js`):
 | Violin | lifts off the desk, and its bow with it | |
 | Chips | float up, the stacks opening from the top | |
 
-On a phone the first tap on a thing points at it and a second tap clicks it. Each thing with a click also has a label in `index.html`, a real link or button, so the keyboard reaches it. The project names beside the monitor are that list in `index.html`; keep it in step with `/projects/`.
+On a phone the first tap on a thing points at it and a second tap clicks it. A swipe turns the desk under the finger, a good deal further than the cursor does, and when the first swipe ends a line under the desk says "tap the things on the desk" (once, for a few seconds, unless a thing has been tapped already). Each thing with a click also has a label in `index.html`, a real link or button, so the keyboard reaches it. The project names beside the monitor are that list in `index.html`; keep it in step with `/projects/`.
 
 How the picture is made:
 
 - The scene is `assets/js/desk.js` and `assets/js/scene/`. It is rendered three times, once per group of lights (lamp, monitor, the rest), and saved at 1, 2, 4 … 4096 samples in linear light (`assets/desk/lamp-0001.webp` …). The page adds the three up (`assets/js/light.js`, `view.js`), which is how the lamp can go off and the monitor brighten after the fact.
 - The haze in the lamp's beam is the one thing not traced with the rest: at any number of samples worth waiting for it comes out as bright dots. It is traced on its own, small and for much longer, blurred, and added to the lamp's pictures (`tools/render-desk/hazemap.js` says how).
 - What moves is a clip (`assets/js/clips.js`): the part of the picture around a thing, rendered with the thing at each step of its motion, and drawn over the picture.
-- `assets/desk/objects.png` says what the pointer is over, and `depth.webp` shifts the picture a little as the pointer moves.
+- `assets/desk/objects.png` says what the pointer is over. `depth.webp` is how far each part of the picture is from the camera (black: nothing there); the picture is drawn as a sheet of small squares pushed sideways by it, so the desk turns a little as the pointer moves, and more under a finger (`assets/js/parallax.js`, `view.js`). In a clip of something lifted, the thing itself (wherever the clip differs from the picture at rest) turns in one piece at its own depth, and what is behind it follows the map as usual. A small light in the scene marked `userData.glows` (the power strip's switch) gets one depth for itself and its glow in the map, so it keeps its shape.
 
 To render it again after changing the scene or the camera (a Mac with Chrome; about forty minutes for the haze, an hour and a quarter for the frames and some four hours for the clips, with the Mac hard to use meanwhile; see below for doing it on rented machines instead):
 

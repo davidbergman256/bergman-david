@@ -1,20 +1,34 @@
 // Draws the homepage's picture: the light passes of two checkpoints, added
 // up (light.js), crossfaded, tone mapped, and shifted by depth as the cursor
-// moves (parallax.js). One quad and seven textures, redrawn only when
-// something changes: no real load on any GPU. Over it go the clips: the
-// parts of the picture where something is moving (clips.js), each one more
-// quad, faded out toward its edges.
+// or a finger moves (parallax.js). The picture is a sheet of small squares,
+// each corner pushed sideways by its depth, so near things slide over far
+// ones and what they uncover is filled by stretching the edge between them.
+// Six textures, redrawn only when something changes: no real load on any
+// GPU. Over it go the clips: the parts of the picture where something is
+// moving (clips.js), each the same sheet again, faded out toward the edges
+// of its place.
 
-import { PASSES, GLSL } from "./light.js?v=40";
-import { DEPTH, disparity, offsetFor, sourceUV, EASE } from "./parallax.js?v=40";
-import { FRAME, FEATHER } from "./clips.js?v=40";
+import { PASSES, GLSL } from "./light.js?v=41";
+import { DEPTH, NOTHING, disparity, offsetFor, sourceUV, swipeTo, EASE, GRIP } from "./parallax.js?v=41";
+import { FRAME, FEATHER } from "./clips.js?v=41";
 
+// The sheet: GRID squares across and down. A corner is `point`: where it is
+// in the picture (0…1, y up) and the depth of the nearest thing in the four
+// squares around it, so a thing's own edge moves with it and what stretches
+// is the strip just outside. It is drawn `offset` times its depth above
+// FOCUS's away from there, and nearer corners win. Where the map has
+// nothing it stays put, behind everything.
+const GRID = [480, 320]; // a square is two of the depth map's pixels each way
 const VERTEX = `
-attribute vec2 corner;
+attribute vec3 point;
+uniform vec2 offset;
+uniform float focus, nothing;
 varying vec2 uv;
+invariant gl_Position;
 void main() {
-  uv = corner * 0.5 + 0.5;
-  gl_Position = vec4(corner, 0.0, 1.0);
+  uv = point.xy;
+  vec2 at = point.xy + offset * ((point.z > nothing ? point.z : focus) - focus);
+  gl_Position = vec4(at * 2.0 - 1.0, 0.99 - 1.98 * point.z, 1.0);
 }`;
 
 // lo and hi are two checkpoints; w is how much of hi is mixed in. The mix is
@@ -26,9 +40,8 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D loLamp, loMonitor, loRest, hiLamp, hiMonitor, hiRest, depth;
-uniform float w, focus, lamp, monitor, rest;
-uniform vec2 offset;
+uniform sampler2D loLamp, loMonitor, loRest, hiLamp, hiMonitor, hiRest;
+uniform float w, lamp, monitor, rest;
 varying vec2 uv;
 ${GLSL}
 vec3 lit( sampler2D l, sampler2D m, sampler2D r, vec2 p ) {
@@ -37,15 +50,59 @@ vec3 lit( sampler2D l, sampler2D m, sampler2D r, vec2 p ) {
     + rest * decodeLight( texture2D( r, p ).rgb );
 }
 void main() {
-  // Where did the pixel that lands here come from? See sourceUV.
-  vec2 from = uv;
-  for (int i = 0; i < 4; i++) from = uv - offset * (texture2D(depth, from).r - focus);
-  vec3 light = mix( lit( loLamp, loMonitor, loRest, from ), lit( hiLamp, hiMonitor, hiRest, from ), w );
+  vec3 light = mix( lit( loLamp, loMonitor, loRest, uv ), lit( hiLamp, hiMonitor, hiRest, uv ), w );
   gl_FragColor = vec4( toSRGB( agx( light ) ), 1.0 );
 }`;
 
-// A clip over the picture. It goes through the same shift by depth, then
-// shows its part of the picture from two of the clip's frames, mixed. `place`
+// A clip's sheet. In a clip of something lifted (`own` is that thing's
+// depth in the map) the thing is no longer where the depth map has it, and
+// shifted by the map it would tear on whatever it has risen in front of. So
+// where the clip's frame differs from the picture at rest (`lifted`, a
+// small picture laid out like the clip's: see liftedMask), a corner is at
+// least as near as the thing; elsewhere it follows the map, as do other
+// clips (own 0) throughout. Without `lifted` (no such picture yet, or a GPU
+// that can't read one here) the whole of the clip's place moves at the
+// thing's depth, going over to the map's toward its edges. `spot`,
+// `feather`, `fromA`, `fromB` and `mixed` are the fragment shader's `place`,
+// `fade`, `cellA`, `cellB` and `blend`.
+const CLIP_VERTEX = `
+attribute vec3 point;
+uniform vec2 offset, feather;
+uniform vec4 spot, fromA, fromB;
+uniform float focus, nothing, own, mixed, masked;
+#ifdef LIFTED
+uniform sampler2D lifted;
+#endif
+varying vec2 uv;
+void main() {
+  uv = point.xy;
+  float d = point.z;
+  if (own > 0.0) {
+    vec2 q = (point.xy - spot.xy) / spot.zw;
+    vec2 edge = min(q, 1.0 - q) / feather;
+    float inside = min(edge.x, edge.y);
+    float thing = smoothstep(1.0, 3.0, inside);
+#ifdef LIFTED
+    if (masked > 0.5) {
+      vec2 at = clamp(q, 0.0, 1.0);
+      thing = smoothstep(0.5, 1.5, inside)
+        * mix(texture2D(lifted, fromA.xy + at * fromA.zw).r, texture2D(lifted, fromB.xy + at * fromB.zw).r, mixed);
+    }
+#endif
+    d = mix(d, max(d, own), thing);
+  }
+  vec2 at = point.xy + offset * ((d > nothing ? d : focus) - focus);
+  gl_Position = vec4(at * 2.0 - 1.0, 0.99 - 1.98 * d, 1.0);
+}`;
+// The pictures at rest must be this many samples in before a clip is
+// compared with them: before that the difference is all grain.
+const MASK_FROM = 256;
+// The comparison is made at 1/MASK_SCALE of the size, where grain has
+// mostly averaged out; MASK_OVER (of 255) is a real difference.
+const MASK_SCALE = 4, MASK_OVER = 14;
+
+// A clip over the picture: its sheet, showing its part of the picture from
+// two of the clip's frames, mixed. `place`
 // is the crop in the picture and `cellA`, `cellB` the two frames in the
 // clip's own picture, each as x, y of the bottom left and the size; `fade`
 // is how far in from the crop's edge it reaches full strength, as a share of
@@ -56,9 +113,9 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform sampler2D cLamp, cMonitor, cRest, depth;
-uniform float focus, lamp, monitor, rest, blend, alpha, round;
-uniform vec2 offset, fade;
+uniform sampler2D cLamp, cMonitor, cRest;
+uniform float lamp, monitor, rest, blend, alpha, round;
+uniform vec2 fade;
 uniform vec4 place, cellA, cellB;
 varying vec2 uv;
 ${GLSL}
@@ -68,9 +125,7 @@ vec3 lit( vec2 p ) {
     + rest * decodeLight( texture2D( cRest, p ).rgb );
 }
 void main() {
-  vec2 from = uv;
-  for (int i = 0; i < 4; i++) from = uv - offset * (texture2D(depth, from).r - focus);
-  vec2 q = (from - place.xy) / place.zw;
+  vec2 q = (uv - place.xy) / place.zw;
   if (q.x <= 0.0 || q.y <= 0.0 || q.x >= 1.0 || q.y >= 1.0) discard;
   vec2 edge = min(q, 1.0 - q) / fade;
   vec3 light = mix( lit( cellA.xy + q * cellA.zw ), lit( cellB.xy + q * cellB.zw ), blend );
@@ -78,8 +133,8 @@ void main() {
   float inside = round > 0.5 ? ( 1.0 - length( q * 2.0 - 1.0 ) ) * 6.0 : min( edge.x, edge.y );
   gl_FragColor = vec4( toSRGB( agx( light ) ), alpha * smoothstep( 0.0, 1.0, inside ) );
 }`;
-const SAMPLERS = ["loLamp", "loMonitor", "loRest", "hiLamp", "hiMonitor", "hiRest", "depth"];
-const DEPTH_UNIT = 6;
+const SAMPLERS = ["loLamp", "loMonitor", "loRest", "hiLamp", "hiMonitor", "hiRest"];
+const SPARE_UNIT = 6; // for reading a picture in, so no bound one is disturbed
 
 // Returns null if WebGL or the depth map isn't available (the page then
 // shows a still image). A frame is { n, lamp, monitor, rest }: a checkpoint's
@@ -95,7 +150,8 @@ export async function createView(canvas) {
   } catch {
     return null;
   }
-  // the same map on the CPU, for finding what the pointer is over
+  // the map's numbers: for the sheet's corners and for finding what the
+  // pointer is over
   const dc = document.createElement("canvas");
   dc.width = depthImage.naturalWidth;
   dc.height = depthImage.naturalHeight;
@@ -114,28 +170,60 @@ export async function createView(canvas) {
     gl.compileShader(s);
     return s;
   };
-  const link = (fragment) => {
+  const link = (vertex, fragment) => {
     const p = gl.createProgram();
-    gl.attachShader(p, shader(gl.VERTEX_SHADER, VERTEX));
+    gl.attachShader(p, shader(gl.VERTEX_SHADER, vertex));
     gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fragment));
-    gl.bindAttribLocation(p, 0, "corner"); // the one quad serves both programs
+    gl.bindAttribLocation(p, 0, "point"); // the one sheet serves both programs
     gl.linkProgram(p);
     return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null;
   };
-  const program = link(FRAGMENT), clipProgram = link(CLIP_FRAGMENT);
+  // can a vertex shader read a picture here? (nearly everywhere)
+  const canMask = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) > 0;
+  const program = link(VERTEX, FRAGMENT), clipProgram = link((canMask ? "#define LIFTED\n" : "") + CLIP_VERTEX, CLIP_FRAGMENT);
   if (!program) return null;
 
+  // The sheet, as one strip per row of squares, bottom row first; a row's
+  // last corner and the next row's first are doubled to join them.
+  const [COLS, ROWS] = GRID, PER_ROW = 2 * (COLS + 1) + 2;
+  // the nearest depth in each square (row 0 at the bottom)…
+  const nearest = new Uint8Array(COLS * ROWS);
+  for (let y = 0; y < dc.height; y++) {
+    const r = Math.min(ROWS - 1, Math.floor(((dc.height - 1 - y) / dc.height) * ROWS));
+    for (let x = 0; x < dc.width; x++) {
+      const i = r * COLS + Math.min(COLS - 1, Math.floor((x / dc.width) * COLS)), d = depthData[(y * dc.width + x) * 4];
+      if (d > nearest[i]) nearest[i] = d;
+    }
+  }
+  // …and so around each corner
+  const around = (c, r) => {
+    let d = 0;
+    for (const rr of [r - 1, r]) for (const cc of [c - 1, c]) if (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS) d = Math.max(d, nearest[rr * COLS + cc]);
+    return d / 255;
+  };
+  const points = new Float32Array(ROWS * PER_ROW * 3);
+  let n = 0;
+  const corner = (c, r) => {
+    points.set([c / COLS, r / ROWS, around(c, r)], n);
+    n += 3;
+  };
+  for (let r = 0; r < ROWS; r++) {
+    corner(0, r);
+    for (let c = 0; c <= COLS; c++) corner(c, r), corner(c, r + 1);
+    corner(COLS, r + 1);
+  }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.clearColor(0, 0, 0, 1);
 
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   // the pictures are data, not colours: no colour-space conversion on upload
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
   const texture = (image) => {
     const t = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE0 + DEPTH_UNIT + 1); // a spare unit, so no bound picture is disturbed
+    gl.activeTexture(gl.TEXTURE0 + SPARE_UNIT);
     gl.bindTexture(gl.TEXTURE_2D, t);
     for (const [k, v] of [
       [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
@@ -148,31 +236,86 @@ export async function createView(canvas) {
     return t;
   };
   const u = Object.fromEntries(
-    [...SAMPLERS, "w", "focus", "lamp", "monitor", "rest", "offset"].map((name) => [name, gl.getUniformLocation(program, name)]),
+    [...SAMPLERS, "w", "focus", "nothing", "lamp", "monitor", "rest", "offset"].map((name) => [name, gl.getUniformLocation(program, name)]),
   );
   gl.useProgram(program);
   SAMPLERS.forEach((name, unit) => gl.uniform1i(u[name], unit));
-  const depthTexture = texture(depthImage);
-  gl.activeTexture(gl.TEXTURE0 + DEPTH_UNIT);
-  gl.bindTexture(gl.TEXTURE_2D, depthTexture);
   gl.uniform1f(u.focus, disparity(DEPTH.focus));
+  gl.uniform1f(u.nothing, NOTHING);
 
   // The clips' program: its three pictures go on units 0–2, where the main
   // picture's lower checkpoint otherwise sits (bind() puts that back).
   const cu = clipProgram
     ? Object.fromEntries(
-        ["cLamp", "cMonitor", "cRest", "depth", "focus", "lamp", "monitor", "rest", "blend", "alpha", "offset", "fade", "round", "place", "cellA", "cellB"].map((name) => [name, gl.getUniformLocation(clipProgram, name)]),
+        ["cLamp", "cMonitor", "cRest", "focus", "nothing", "own", "spot", "feather", "fromA", "fromB", "mixed", "masked", "lifted", "lamp", "monitor", "rest", "blend", "alpha", "offset", "fade", "round", "place", "cellA", "cellB"].map((name) => [name, gl.getUniformLocation(clipProgram, name)]),
       )
     : null;
   if (cu) {
     gl.useProgram(clipProgram);
     ["cLamp", "cMonitor", "cRest"].forEach((name, unit) => gl.uniform1i(cu[name], unit));
-    gl.uniform1i(cu.depth, DEPTH_UNIT);
     gl.uniform1f(cu.focus, disparity(DEPTH.focus));
+    gl.uniform1f(cu.nothing, NOTHING);
+    if (canMask) gl.uniform1i(cu.lifted, 3);
     gl.useProgram(program);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   }
   const clipTextures = new Map(); // clip name -> [lamp, monitor, rest]
+  // Where each of a clip's frames differs from the picture at rest, which
+  // is where the lifted thing (or its shadow) is: a picture laid out like
+  // the clip's, MASK_SCALE times smaller, white there. `rest` is the
+  // checkpoint to compare with.
+  const masks = new Map(); // clip name -> { n: rest's samples, texture }
+  function liftedMask(c, rest) {
+    const mw = Math.ceil(c.w / MASK_SCALE), mh = Math.ceil(c.h / MASK_SCALE), W = c.cols * mw, H = c.rows * mh;
+    const cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = H;
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    g.imageSmoothingQuality = "high";
+    const differs = new Uint8Array(W * H);
+    for (const pass of PASSES) {
+      g.drawImage(c.images[pass], 0, 0, W, H);
+      const a = g.getImageData(0, 0, W, H).data;
+      const k = rest[pass].naturalWidth / FRAME.w;
+      g.drawImage(rest[pass], c.x * k, c.y * k, c.w * k, c.h * k, 0, 0, mw, mh);
+      const b = g.getImageData(0, 0, mw, mh).data;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = (y * W + x) * 4, j = ((y % mh) * mw + (x % mw)) * 4;
+          const d = Math.max(Math.abs(a[i] - b[j]), Math.abs(a[i + 1] - b[j + 1]), Math.abs(a[i + 2] - b[j + 2]));
+          if (d > MASK_OVER) differs[y * W + x] = 1;
+        }
+      }
+    }
+    // Within each frame: drop specks (what grain is left), then grow what
+    // remains by two, so the thing's own edge is well inside.
+    const spread = (from, reach, all) => {
+      const to = new Uint8Array(W * H);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const x0 = x - (x % mw), y0 = y - (y % mh);
+          let v = all ? 1 : 0;
+          for (let dy = -reach; dy <= reach; dy++) {
+            for (let dx = -reach; dx <= reach; dx++) {
+              const xx = Math.min(x0 + mw - 1, Math.max(x0, x + dx)), yy = Math.min(y0 + mh - 1, Math.max(y0, y + dy));
+              const on = from[yy * W + xx];
+              v = all ? v & on : v | on;
+            }
+          }
+          to[y * W + x] = v;
+        }
+      }
+      return to;
+    };
+    const mask = spread(spread(differs, 1, true), 3, false);
+    const out = g.createImageData(W, H);
+    for (let i = 0; i < W * H; i++) {
+      out.data[i * 4] = out.data[i * 4 + 1] = out.data[i * 4 + 2] = mask[i] * 255;
+      out.data[i * 4 + 3] = 255;
+    }
+    g.putImageData(out, 0, 0);
+    return texture(cv);
+  }
   let overlays = [];
   // A frame's cell in a clip's picture, bottom left and size, y up.
   const cell = (c, i) => [(i % c.cols) / c.cols, 1 - (Math.floor(i / c.cols) + 1) / c.rows, 1 / c.cols, 1 / c.rows];
@@ -189,14 +332,44 @@ export async function createView(canvas) {
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D, t);
       });
-      gl.uniform4f(cu.place, c.x / FRAME.w, 1 - (c.y + c.h) / FRAME.h, c.w / FRAME.w, c.h / FRAME.h);
+      const place = [c.x / FRAME.w, 1 - (c.y + c.h) / FRAME.h, c.w / FRAME.w, c.h / FRAME.h];
+      gl.uniform4fv(cu.place, place);
+      gl.uniform4fv(cu.spot, place);
+      gl.uniform2f(cu.feather, FEATHER / c.w, FEATHER / c.h);
+      gl.uniform1f(cu.own, c.own || 0);
+      let masked = false;
+      if (c.own && canMask) {
+        const rest = hi || lo;
+        if (rest.n >= MASK_FROM && masks.get(c.name)?.n !== rest.n) {
+          if (masks.has(c.name)) gl.deleteTexture(masks.get(c.name).texture);
+          masks.set(c.name, { n: rest.n, texture: liftedMask(c, rest) });
+        }
+        if (masks.has(c.name)) {
+          gl.activeTexture(gl.TEXTURE0 + 3);
+          gl.bindTexture(gl.TEXTURE_2D, masks.get(c.name).texture);
+          masked = true;
+        }
+      }
+      gl.uniform1f(cu.masked, masked ? 1 : 0);
+      gl.uniform4fv(cu.fromA, cell(c, c.a));
+      gl.uniform4fv(cu.fromB, cell(c, c.b));
+      gl.uniform1f(cu.mixed, c.mix);
+      // A lifted thing's sheet folds only over itself: nearer parts of it
+      // win, and it goes over the picture. One that follows the map lies
+      // on the picture as it is.
+      if (c.own) {
+        gl.enable(gl.DEPTH_TEST);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+      } else gl.disable(gl.DEPTH_TEST);
       gl.uniform4fv(cu.cellA, cell(c, c.a));
       gl.uniform4fv(cu.cellB, cell(c, c.b));
       gl.uniform2f(cu.fade, FEATHER / c.w, FEATHER / c.h);
       gl.uniform1f(cu.round, c.round ? 1 : 0);
       gl.uniform1f(cu.blend, c.mix);
       gl.uniform1f(cu.alpha, c.alpha);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      // just the rows its place is in
+      const from = Math.max(0, Math.floor((1 - (c.y + c.h) / FRAME.h) * ROWS)), to = Math.min(ROWS, Math.ceil((1 - c.y / FRAME.h) * ROWS));
+      gl.drawArrays(gl.TRIANGLE_STRIP, from * PER_ROW, (to - from) * PER_ROW);
     }
     gl.disable(gl.BLEND);
     gl.useProgram(program);
@@ -213,7 +386,8 @@ export async function createView(canvas) {
 
   let lo = null, hi = null, w = 0, bound = "";
   const gains = { lamp: 1, monitor: 1, rest: 1 };
-  const pointer = { x: 0, y: 0 }; // where the cursor is, -1…1 across the window
+  const pointer = { x: 0, y: 0 }; // where the cursor is, -1…1 across the window (a finger: swipeTo)
+  let finger = null; // the finger turning the picture, and where it came down
   const shown = { x: 0, y: 0 }; // where the picture is, easing toward it
   let pending = false, last = 0, drawn = false;
 
@@ -235,7 +409,7 @@ export async function createView(canvas) {
 
   function draw(now) {
     pending = false;
-    const k = 1 - Math.exp(-(now - last) / 1000 / (EASE / 3));
+    const k = 1 - Math.exp(-(now - last) / 1000 / ((finger ? GRIP : EASE) / 3));
     last = now;
     shown.x += (pointer.x - shown.x) * Math.min(1, k);
     shown.y += (pointer.y - shown.y) * Math.min(1, k);
@@ -253,7 +427,9 @@ export async function createView(canvas) {
     gl.uniform1f(u.rest, gains.rest);
     const [ox, oy] = offsetFor(shown);
     gl.uniform2f(u.offset, ox, -oy); // the shader's v runs up, the picture's down
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.enable(gl.DEPTH_TEST);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, ROWS * PER_ROW);
     if (cu && overlays.length) drawClips(ox, oy);
     // the first time a real frame is on the canvas, it can take over
     if (!drawn) {
@@ -274,16 +450,29 @@ export async function createView(canvas) {
 
   addEventListener("resize", request);
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    addEventListener("pointermove", (e) => {
-      pointer.x = (e.clientX / innerWidth) * 2 - 1;
-      pointer.y = (e.clientY / innerHeight) * 2 - 1;
-      request();
-    });
-    // the cursor left the window: drift back to the middle
+    // the cursor left the window, or the finger lifted: drift back to the middle
     const home = () => {
+      finger = null;
       pointer.x = pointer.y = 0;
       request();
     };
+    addEventListener("pointermove", (e) => {
+      if (e.pointerType !== "touch") {
+        pointer.x = (e.clientX / innerWidth) * 2 - 1;
+        pointer.y = (e.clientY / innerHeight) * 2 - 1;
+      } else if (finger?.id === e.pointerId) {
+        // a swipe turns the picture, further than the cursor does
+        Object.assign(pointer, swipeTo((e.clientX - finger.x) / innerWidth, (e.clientY - finger.y) / innerWidth));
+      } else return;
+      request();
+    });
+    // one finger turns it; a second is a pinch, which is the browser's
+    addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "touch") return;
+      if (e.isPrimary) finger = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      else home();
+    }, true);
+    for (const type of ["pointerup", "pointercancel"]) addEventListener(type, (e) => e.pointerId === finger?.id && home(), true);
     document.addEventListener("pointerout", (e) => e.relatedTarget || home());
     addEventListener("blur", home);
   }
@@ -306,13 +495,16 @@ export async function createView(canvas) {
     // The clips to draw over the picture, each { name, images: { lamp,
     // monitor, rest }, x, y, w, h (its place, in FRAME's pixels), cols, rows,
     // a, b, mix, alpha (see frameOf in clips.js), round (cut to the oval
-    // that fits its place) }. A clip's pictures are
+    // that fits its place), own (for a lifted thing, the depth it is at in
+    // the map: see CLIP_VERTEX) }. A clip's pictures are
     // read the first time it is drawn and kept.
     clips(list) {
       if (!list.length && !overlays.length) return;
       overlays = list;
       request();
     },
+    // The depth map at a point of the picture (0…1 from its top left).
+    depth: depthAt,
     // The point of the picture (0…1 from its top left) now drawn under a
     // point of the window, or null outside the picture.
     at(clientX, clientY) {
