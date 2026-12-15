@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DEPTH, disparity, offsetFor, sourceUV, swipeTo, REACH, SWIPE, SWIPE_SPAN } from "../../assets/js/parallax.js";
+import { DEPTH, beamShift, disparity, offsetFor, sourceUV, swipeTo, REACH, SWIPE, SWIPE_SPAN } from "../../assets/js/parallax.js";
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
 const focus = disparity(DEPTH.focus);
@@ -57,4 +57,22 @@ test("the cursor at the right edge moves the near desk REACH to the left", () =>
   assert.equal(Math.abs(y), 0);
   const [, down] = offsetFor({ x: 0, y: 1 });
   close(down * 0.1, -REACH * 0.75);
+});
+
+test("the lamp beam stays straight between the shade and the pool on diagonal swipes", () => {
+  for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) {
+    const [ox, oy] = offsetFor(swipeTo(dx, dy));
+    const [constant, slope] = beamShift(oy);
+    // Move the two endpoints by their own depths. Every point on the
+    // straight line between them must sample the same part of the beam.
+    const rim = [254 / 960, 100 / 640, 157 / 255], pool = [388 / 960, 301 / 640, 131 / 255];
+    const project = ([x, y, d]) => [x + ox * (d - focus), y + oy * (d - focus)];
+    const [ax, ay] = project(rim), [bx, by] = project(pool);
+    for (const t of [0, 0.1, 0.25, 0.5, 1]) {
+      const x = ax + t * (bx - ax), y = ay + t * (by - ay);
+      const shift = constant + slope * y;
+      close(x - ox * shift, rim[0] + t * (pool[0] - rim[0]));
+      close(y - oy * shift, rim[1] + t * (pool[1] - rim[1]));
+    }
+  }
 });

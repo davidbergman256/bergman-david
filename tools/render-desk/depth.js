@@ -1,6 +1,6 @@
 // Renders the depth map the homepage's parallax reads: the desk scene from
-// the homepage camera, each pixel's inverse depth as grey (see
-// assets/js/parallax.js) and black where there is nothing, saved exactly
+// the homepage camera, inverse depth in red, the lamp's haze
+// in green and where it can move in blue (assets/js/parallax.js), saved exactly
 // (lossless, no smoothed edges) to assets/desk/depth.webp. Rasterized, so it
 // takes a second, and it needs no GPU to speak of: re-run it whenever the
 // scene or the camera changes, along with the frames.
@@ -10,7 +10,9 @@
 
 import * as T from "/assets/vendor/three-pt.js";
 import { buildDesk, makeCamera } from "/assets/js/desk.js";
-import { DEPTH } from "/assets/js/parallax.js";
+import { loadHaze } from "./hazemap.js";
+import { FRAME } from "/assets/js/clips.js";
+import { DEPTH, BEAM_MAX } from "/assets/js/parallax.js";
 
 const BEAM = 1.5; // the beam's surface is this much wider than the light's cone, so its edge is in the dark
 const GLOW = 0.05; // meters around a small light that its glow reaches
@@ -171,6 +173,18 @@ try {
     }
   }
 
+  // The haze crosses in front of the monitor but behind the shade and
+  // speaker. Render without the monitor to get their exact silhouettes.
+  scene.traverse((o) => {
+    if (o.userData.object === "monitor") o.visible = false;
+  });
+  renderer.clear();
+  renderer.render(scene, camera);
+  const blocked = read();
+
+  const haze = new Float32Array(W * H * 4);
+  const add = await loadHaze();
+  add(haze, { x: 0, y: 0, ...FRAME }, W / FRAME.w);
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -179,8 +193,30 @@ try {
   for (let n = 0; n < W * H; n++) {
     const to = ((H - 1 - Math.floor(n / W)) * W + (n % W)) * 4; // rows from the top
     const v = depth[n] > 0 ? Math.max(2, Math.round(depth[n])) : 0;
-    out.data[to] = out.data[to + 1] = out.data[to + 2] = v;
+    out.data[to] = v;
     out.data[to + 3] = 255;
+  }
+
+  // Only the upper cone needs to travel separately. Pack it with room for
+  // a full swipe and fade the correction out over the screen and desk.
+  // The traced haze already has a speaker-shaped cutout. Extend the last
+  // clear row along rays from the lamp, so a swipe never moves that cutout
+  // into open air. Instead the blue mask clips it at the speaker's own UV.
+  const clearRow = 168, headY = H - fy;
+  const fade = (v) => Math.max(0, Math.min(1, v));
+  for (let y = 60; y < 216; y++) {
+    const scale = y <= clearRow ? 1 : (clearRow - headY) / (y - headY);
+    const row = (H - 1 - Math.min(clearRow, y)) * W;
+    for (let x = 200; x < 480; x++) {
+      const sx = fx + (x - fx) * scale, f = sx - Math.floor(sx);
+      const i = (row + Math.floor(sx)) * 4;
+      const red = scale * ((1 - f) * haze[i] + f * haze[i + 4]);
+      const to = (y * W + x) * 4;
+      out.data[to + 1] = 255 * Math.sqrt(red / BEAM_MAX);
+      if (!blocked[(H - 1 - y) * W + x]) {
+        out.data[to + 2] = 255 * fade((x - 216) / 18) * fade((410 - x) / 54) * fade((200 - y) / 12);
+      }
+    }
   }
   g.putImageData(out, 0, 0);
 

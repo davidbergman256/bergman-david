@@ -4,13 +4,13 @@
 // what the shader, the depth render (tools/render-desk/depth.html) and the
 // pointer lookup share.
 //
-// The map stores, per pixel of the frame, inverse depth scaled between NEAR
-// and FAR (meters from the camera): white is NEAR or closer, nearly black
-// FAR. A pixel's shift is proportional to its inverse depth minus that of
+// The map's red channel stores inverse depth scaled between NEAR and FAR
+// (meters from the camera): 1 is NEAR or closer, almost 0 is FAR.
+// A pixel's shift is proportional to its inverse depth minus that of
 // FOCUS, the point the motion pivots on (the camera's target, 4.5 m out; see
-// makeCamera in desk.js). Black itself (NOTHING or less) says nothing is
+// makeCamera in desk.js). Zero (NOTHING or less) says nothing is
 // there: the empty dark, which never moves and is behind everything.
-export const DEPTH = { near: 3, far: 9, focus: 4.5, url: "/assets/desk/depth.webp?v=6" };
+export const DEPTH = { near: 3, far: 9, focus: 4.5, url: "/assets/desk/depth.webp?v=7" };
 
 export const NOTHING = 0.004; // 1/255
 
@@ -86,4 +86,23 @@ export function sourceUV(depthAt, offset, u, v) {
     t = next;
   }
   return found ? [u - offset[0] * t, v - offset[1] * t] : [u, v]; // nothing lands here: the dark, where it always is
+}
+
+// Green stores the square root of the haze's red intensity divided by
+// BEAM_MAX. Blue masks out the speaker and shade (tools/render-desk/depth.js).
+export const BEAM_MAX = 0.16;
+
+// The visible rim of the shade and the pool on the desk, measured in the
+// depth map (row from the top, inverse depth). In between, the beam moves
+// along a straight line, independently of the surfaces behind the haze.
+const RIM = { y: 100 / 640, depth: 157 / 255 };
+const POOL = { y: 301 / 640, depth: 131 / 255 };
+
+// For a row drawn at y, recover its original position along the beam.
+// y = sourceY + oy * (depth(sourceY) - focus). The same fraction of the
+// offset applies on both axes. Returns [constant, slope] for y from the top.
+export function beamShift(oy) {
+  const slope = (POOL.depth - RIM.depth) / (POOL.y - RIM.y);
+  const scale = 1 / (1 + oy * slope);
+  return [(RIM.depth - disparity(DEPTH.focus) - slope * RIM.y) * scale, slope * scale];
 }

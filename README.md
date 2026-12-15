@@ -31,7 +31,7 @@ How the picture is made:
 - The scene is `assets/js/desk.js` and `assets/js/scene/`. It is rendered three times, once per group of lights (lamp, monitor, the rest), and saved twice in linear light: after its first sample (`assets/desk/lamp-0001-m.webp` …) and finished, at 4096 (`lamp-4096-m.webp` …). Each is kept at three sizes, 1440, 1920 and 2880 pixels wide (`-s`, `-m`, `-l`), and so is each clip; the page fetches the one its screen can show (`sizeFor` in `assets/js/light.js`; `index.html` makes the same choice in its head so the files are on their way before any script has loaded). The picture is traced once, at the largest size, and the smaller ones are that averaged down (`tools/render-desk/sizes.js`), which also takes out the fireflies: single pixels far brighter than everything round them. The page adds the three up (`assets/js/light.js`, `view.js`), which is how the lamp can go off and the monitor brighten after the fact.
 - The haze in the lamp's beam is the one thing not traced with the rest: at any number of samples worth waiting for it comes out as bright dots. It is traced on its own, small and for much longer, blurred, and added to the lamp's pictures (`tools/render-desk/hazemap.js` says how).
 - What moves is a clip (`assets/js/clips.js`): the part of the picture around a thing, rendered with the thing at each step of its motion, and drawn over the picture.
-- `assets/desk/objects.png` says what the pointer is over. `depth.webp` is how far each part of the picture is from the camera (black: nothing there); the picture is drawn as a sheet of small squares pushed sideways by it, so the desk turns a little as the pointer moves, and more under a finger (`assets/js/parallax.js`, `view.js`). In a clip of something lifted, the thing itself (wherever the clip differs from the picture at rest) turns in one piece at its own depth, and what is behind it follows the map as usual. A small light in the scene marked `userData.glows` (the power strip's switch) gets one depth for itself and its glow in the map, so it keeps its shape. The lamp's beam is haze, not a surface, so the map gives the dark it crosses a depth too, running smoothly between the shade, the speaker and the monitor: the beam turns with them instead of being stretched between them.
+- `assets/desk/objects.png` says what the pointer is over. `depth.webp` is how far each part of the picture is from the camera (black: nothing there); the picture is drawn as a sheet of small squares pushed sideways by it, so the desk turns a little as the pointer moves, and more under a finger (`assets/js/parallax.js`, `view.js`). In a clip of something lifted, the thing itself (wherever the clip differs from the picture at rest) turns in one piece at its own depth, and what is behind it follows the map as usual. A small light in the scene marked `userData.glows` (the power strip's switch) gets one depth for itself and its glow in the map, so it keeps its shape. The red channel holds depth, including a smooth fill in the gap between shade, speaker and monitor. Using that fill to move the light bends the beam on strong swipes. The shader uses the green channel to move the traced haze separately along a straight line between shade and desk. The blue channel masks the correction at the shade and speaker. If the lamp or camera moves, check the anchors in `parallax.js` and the beam crop and clear row in `tools/render-desk/depth.js`.
 
 To render it again after changing the scene or the camera (a Mac with Chrome; about forty minutes for the haze and several hours each for the frames and the clips, with the Mac hard to use meanwhile; see below for doing it on rented machines instead):
 
@@ -44,11 +44,11 @@ tools/render-desk/objects.sh
 ```
 
 ```bash
-tools/render-desk/depth.sh
+tools/render-desk/render.sh haze.html
 ```
 
 ```bash
-tools/render-desk/render.sh haze.html
+tools/render-desk/depth.sh
 ```
 
 ```bash

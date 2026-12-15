@@ -7,10 +7,10 @@
 // The counter reaches 100% when the finished picture is shown.
 // The things on the desk answer the pointer: see touch.js.
 
-import { FIRST, LAST, REVEAL, samplesAt, shareFor, format } from "./playback.js?v=47";
-import { PASSES, SIZES, sizeFor, passUrl, STILL_URL } from "./light.js?v=47";
-import { createView } from "./view.js?v=47";
-import { touch } from "./touch.js?v=47";
+import { FIRST, LAST, REVEAL, samplesAt, shareFor, format } from "./playback.js?v=48";
+import { PASSES, SIZES, sizeFor, passUrl, STILL_URL } from "./light.js?v=48";
+import { createView } from "./view.js?v=48";
+import { touch } from "./touch.js?v=48";
 
 const scene = document.querySelector("[data-scene]");
 const canvas = document.querySelector("[data-view]");

@@ -3,15 +3,15 @@
 // or a finger moves (parallax.js). The picture is a sheet of small squares,
 // each corner pushed sideways by its depth, so near things slide over far
 // ones and what they uncover is filled by stretching the edge between them.
-// Six textures, redrawn only when something changes: no real load on most
+// Seven textures, redrawn only when something changes: no real load on most
 // GPUs (and where a sharp screen's worth of pixels is, it draws fewer: see
 // SLOW). Over it go the clips: the parts of the picture where something is
 // moving (clips.js), each the same sheet again, faded out toward the edges
 // of its place.
 
-import { PASSES, SIZES, GLSL } from "./light.js?v=47";
-import { DEPTH, NOTHING, disparity, offsetFor, sourceUV, swipeTo, EASE, GRIP } from "./parallax.js?v=47";
-import { FRAME, FEATHER } from "./clips.js?v=47";
+import { PASSES, SIZES, GLSL } from "./light.js?v=48";
+import { DEPTH, BEAM_MAX, NOTHING, disparity, beamShift, offsetFor, sourceUV, swipeTo, EASE, GRIP } from "./parallax.js?v=48";
+import { FRAME, FEATHER } from "./clips.js?v=48";
 
 // The sheet: GRID squares across and down. A corner is `point`: where it is
 // in the picture (0…1, y up) and the depth of the nearest thing in the four
@@ -24,11 +24,13 @@ const VERTEX = `
 attribute vec3 point;
 uniform vec2 offset;
 uniform float focus, nothing;
-varying vec2 uv;
+uniform vec2 beamShift;
+varying vec2 uv, beamUV;
 invariant gl_Position;
 void main() {
   uv = point.xy;
   vec2 at = point.xy + offset * ((point.z > nothing ? point.z : focus) - focus);
+  beamUV = at - offset * (beamShift.x + beamShift.y * (1.0 - at.y));
   gl_Position = vec4(at * 2.0 - 1.0, 0.99 - 1.98 * point.z, 1.0);
 }`;
 
@@ -43,15 +45,35 @@ precision mediump float;
 #endif
 uniform sampler2D loLamp, loMonitor, loRest, hiLamp, hiMonitor, hiRest;
 uniform float w, lamp, monitor, rest;
-varying vec2 uv;
+uniform sampler2D haze;
+varying vec2 uv, beamUV;
 ${GLSL}
-vec3 lit( sampler2D l, sampler2D m, sampler2D r, vec2 p ) {
-  return lamp * decodeLight( texture2D( l, p ).rgb )
-    + monitor * decodeLight( texture2D( m, p ).rgb )
-    + rest * decodeLight( texture2D( r, p ).rgb );
+vec3 passLight( sampler2D lo, sampler2D hi ) {
+  return mix( decodeLight( texture2D( lo, uv ).rgb ), decodeLight( texture2D( hi, uv ).rgb ), w );
+}
+// The lamp pass already contains the haze. Replace just that light, in
+// linear space, using the beam's own coordinates and the surface's mask.
+// The haze is tinted by the spotlight (0xffb77a in linear RGB).
+vec3 moveBeam(vec3 lit) {
+  vec2 beam = texture2D(haze, uv).gb;
+  if (beam.y == 0.0) return lit;
+  float moved = texture2D(haze, beamUV).g;
+  float before = beam.x * beam.x * ${BEAM_MAX};
+  float after = moved * moved * ${BEAM_MAX};
+  vec3 corrected = lit + (after - before) * vec3(1.0, 0.473, 0.194);
+  // When the beam recedes into black, subtracting two independently
+  // quantized images leaves a faint copy. Scale pure haze down instead,
+  // keeping the additive correction on surfaces that reflect lamp light.
+  if (moved < beam.x) {
+    float ratio = moved / beam.x;
+    corrected = mix(lit * ratio * ratio, corrected, smoothstep(0.0, 0.01, lit.r - before));
+  }
+  return mix(lit, max(corrected, vec3(0.0)), beam.y);
 }
 void main() {
-  vec3 light = mix( lit( loLamp, loMonitor, loRest, uv ), lit( hiLamp, hiMonitor, hiRest, uv ), w );
+  vec3 light = lamp * moveBeam(passLight(loLamp, hiLamp))
+    + monitor * passLight(loMonitor, hiMonitor)
+    + rest * passLight(loRest, hiRest);
   gl_FragColor = vec4( toSRGB( agx( light ) ), 1.0 );
 }`;
 
@@ -140,7 +162,8 @@ void main() {
 // (SLOW is under 25 frames a second: a browser saving power draws 30.)
 const WIDEST = SIZES.l, WIDE = SIZES.m, SLOW = 40, SLOW_FRAMES = 8;
 const SAMPLERS = ["loLamp", "loMonitor", "loRest", "hiLamp", "hiMonitor", "hiRest"];
-const SPARE_UNIT = 6; // for reading a picture in, so no bound one is disturbed
+const HAZE_UNIT = SAMPLERS.length;
+const SPARE_UNIT = HAZE_UNIT + 1; // for reading a picture in, so no bound one is disturbed
 
 // Returns null if WebGL or the depth map isn't available (the page then
 // shows a still image). A frame is { n, lamp, monitor, rest }: a checkpoint's
@@ -242,10 +265,14 @@ export async function createView(canvas) {
     return t;
   };
   const u = Object.fromEntries(
-    [...SAMPLERS, "w", "focus", "nothing", "lamp", "monitor", "rest", "offset"].map((name) => [name, gl.getUniformLocation(program, name)]),
+    [...SAMPLERS, "haze", "beamShift", "w", "focus", "nothing", "lamp", "monitor", "rest", "offset"].map((name) => [name, gl.getUniformLocation(program, name)]),
   );
   gl.useProgram(program);
   SAMPLERS.forEach((name, unit) => gl.uniform1i(u[name], unit));
+  const haze = texture(depthImage);
+  gl.activeTexture(gl.TEXTURE0 + HAZE_UNIT);
+  gl.bindTexture(gl.TEXTURE_2D, haze);
+  gl.uniform1i(u.haze, HAZE_UNIT);
   gl.uniform1f(u.focus, disparity(DEPTH.focus));
   gl.uniform1f(u.nothing, NOTHING);
 
@@ -437,6 +464,7 @@ export async function createView(canvas) {
     gl.uniform1f(u.monitor, gains.monitor);
     gl.uniform1f(u.rest, gains.rest);
     const [ox, oy] = offsetFor(shown);
+    gl.uniform2fv(u.beamShift, beamShift(oy));
     gl.uniform2f(u.offset, ox, -oy); // the shader's v runs up, the picture's down
     gl.enable(gl.DEPTH_TEST);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
